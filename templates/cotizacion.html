@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-5 max-w-5xl mx-auto font-mono">
+
+  <!-- Alerta de Cotización Emitida con Éxito -->
+  {% if success %}
+    <div class="rounded-sm border-l-4 border-l-emerald-500 border border-slate-300 dark:border-[#242933] bg-emerald-500/10 p-3.5 text-emerald-900 dark:text-emerald-300 text-xs flex items-start gap-2.5">
+      <svg class="w-4 h-4 text-emerald-500 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div>
+        <h4 class="font-bold">ORDEN EMITIDA Y REGISTRADA EN BASE DE DATOS // FOLIO: {{ quote.correlative }}</h4>
+        <p class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5">Expediente formal generado con {{ quote.items|length }} partida(s) técnicas. Documento validado para facturación o descarga en PDF.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Barra Superior de Acciones de la Pestaña -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-[#242933]">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-1.5 py-0.2 rounded-none text-[10px] font-bold bg-amber-500/10 text-amber-500 border border-amber-500/40">
+          DOC_COMERCIAL // VISTA_EXPEDIENTE
+        </span>
+        <span class="text-[11px] text-slate-500 dark:text-[#8590A6]">Presupuesto Formal de Ingeniería 3D</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
+        Presupuesto Formal de Trabajo
+      </h1>
+      <p class="text-xs text-slate-500 dark:text-[#8590A6]">
+        Vista comercial formateada para el cliente (desglosa partidas, materiales y condiciones comerciales con estricta confidencialidad de mermas y costos base).
+      </p>
+    </div>
+
+    <!-- Acciones Principales -->
+    <div class="flex flex-wrap items-center gap-2">
+      
+      <!-- Descargar PDF -->
+      <a href="/api/quotes/{{ quote.id }}/pdf" target="_blank"
+        class="inline-flex items-center gap-1.5 rounded-sm btn-lab-primary px-3.5 py-2 text-xs font-bold uppercase tracking-wider">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span>DESCARGAR_PDF</span>
+      </a>
+
+      <!-- Duplicar / Editar en Cotizador -->
+      <a href="/cotizador?from_id={{ quote.id }}"
+        class="inline-flex items-center gap-1.5 rounded-sm btn-lab-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider hover:border-amber-500 transition-colors">
+        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+        <span>CARGAR_EN_COTIZADOR</span>
+      </a>
+
+      <!-- Ver Historial -->
+      <a href="/historial"
+        class="inline-flex items-center gap-1.5 rounded-sm px-3 py-2 text-xs text-slate-600 dark:text-[#8590A6] hover:text-white transition-colors">
+        <span>VER_HISTORIAL</span>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- Contenedor Estilo Hoja de Especificación Técnica (1px border, 2px radius) -->
+  <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-5 sm:p-8 space-y-6">
+    
+    <!-- Encabezado de la Cotización -->
+    <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-5 border-b border-slate-200 dark:border-[#242933]">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xl font-bold text-slate-900 dark:text-white uppercase tracking-tight">matriz<span class="text-amber-500">3dlab</span></span>
+          <span class="px-1.5 py-0.2 rounded-none text-[10px] font-bold uppercase tracking-wider bg-slate-100 dark:bg-[#181C24] text-slate-700 dark:text-[#8590A6] border border-slate-300 dark:border-[#242933]">
+            {{ quote.estado }}
+          </span>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-[#8590A6] mt-0.5">Taller de Fabricación Aditiva e Ingeniería CAD</p>
+        <p class="text-xs text-slate-500 dark:text-[#8590A6]">{{ rates.ubicacion_taller }}</p>
+        <p class="text-xs text-slate-500 dark:text-[#8590A6]">RUT: {{ rates.rut_empresa }} • {{ rates.correo_contacto }}</p>
+      </div>
+
+      <div class="text-left sm:text-right">
+        <span class="text-[10px] uppercase font-bold tracking-widest text-slate-400">EXPEDIENTE_FORMAL</span>
+        <div class="text-2xl font-extrabold text-amber-500 dark:text-amber-400 tabular-nums">{{ quote.correlative }}</div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 mt-1 tabular-nums">Emisión: <b>{{ quote.created_at.strftime("%d/%m/%Y") }}</b></div>
+        <div class="text-xs text-slate-600 dark:text-slate-300 tabular-nums">Vigencia: <b>{{ (quote.created_at + timedelta(days=quote.dias_validez)).strftime("%d/%m/%Y") }}</b></div>
+      </div>
+    </div>
+
+    <!-- Ficha del Cliente y Resumen de Plazo -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded-sm bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-[#242933] text-xs">
+      <div>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-amber-500 mb-1.5">CLIENTE_RECEPTOR</h3>
+        <p class="text-sm font-bold text-slate-900 dark:text-white">{{ quote.cliente_nombre }}</p>
+        {% if quote.cliente_contacto %}<p class="text-slate-600 dark:text-slate-300 mt-0.5">Contacto: {{ quote.cliente_contacto }}</p>{% endif %}
+        {% if quote.cliente_email %}<p class="text-slate-600 dark:text-slate-300">Correo: {{ quote.cliente_email }}</p>{% endif %}
+        <p class="text-slate-600 dark:text-slate-300">Ubicación: {{ quote.cliente_ciudad or 'Buin / Región Metropolitana' }}</p>
+      </div>
+
+      <div>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-amber-500 mb-1.5">CONDICIONES_LOGÍSTICAS</h3>
+        <p class="text-slate-600 dark:text-slate-300">Plazo Estimado: <b class="text-slate-900 dark:text-white">{{ quote.plazo_entrega_estimado }}</b></p>
+        <p class="text-slate-600 dark:text-slate-300 mt-0.5">Despacho: <b>{{ quote.metodo_entrega }}</b></p>
+        <p class="text-slate-600 dark:text-slate-300 mt-0.5">Modalidad Tributaria: <b>{{ quote.aplica_iva }}</b></p>
+        <p class="text-slate-600 dark:text-slate-300 mt-0.5">Servicio: <b>{{ quote.servicio_tipo }}</b></p>
+      </div>
+    </div>
+
+    <!-- Tabla Comercial de Piezas y Componentes -->
+    <div class="overflow-x-auto rounded-sm border border-slate-300 dark:border-[#242933]">
+      <div class="bg-slate-100 dark:bg-[#181C24] px-3.5 py-2 border-b border-slate-300 dark:border-[#242933] flex justify-between items-center text-xs font-bold text-slate-700 dark:text-[#8590A6]">
+        <span>PARTIDAS COTIZADAS ({{ quote.items|length + (quote.hardware_items|length if quote.hardware_items else 0) + (1 if quote.subtotal_cad_neto > 0 else 0) }} ÍTEMS)</span>
+        <span class="text-[11px] font-normal tabular-nums">Unidades 3D: {{ quote.total_piezas_unidades }} un.</span>
+      </div>
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-50 dark:bg-[#0B0D10] text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#8590A6] border-b border-slate-300 dark:border-[#242933]">
+            <th class="py-2.5 px-3 text-center">#</th>
+            <th class="py-2.5 px-3">DESCRIPCIÓN DE LA PIEZA / SERVICIO</th>
+            <th class="py-2.5 px-3">MATERIAL / ESPECIFICACIÓN</th>
+            <th class="py-2.5 px-3 text-center">CANT.</th>
+            <th class="py-2.5 px-3 text-right">UNITARIO NETO</th>
+            <th class="py-2.5 px-3 text-right">SUBTOTAL NETO</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-[#242933] tabular-nums">
+          {% for it in quote.items %}
+            {% set unit_price = (it.subtotal_pieza_neto / it.cantidad)|round|int if it.cantidad > 0 else 0 %}
+            <tr>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-400 text-xs">
+                #{{ loop.index }}
+              </td>
+              <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+                <div>{{ it.nombre_pieza }}</div>
+              </td>
+              <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">
+                <span class="inline-block px-1.5 py-0.2 rounded-none bg-amber-500/10 text-amber-500 font-bold text-[10px] border border-amber-500/30">
+                  {{ it.material }}
+                </span>
+                <span class="block text-slate-400 text-[10px] mt-0.5">Post-proceso: {{ it.post_proceso }}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-800 dark:text-slate-200">
+                {{ it.cantidad }}
+                {% if it.descuento_porcentaje > 0 %}
+                  <span class="block text-[9px] text-amber-500 font-bold">-{{ it.descuento_porcentaje|int }}% desc.</span>
+                {% endif %}
+              </td>
+              <td class="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300 text-xs">
+                {{ unit_price|format_clp }}
+              </td>
+              <td class="py-2.5 px-3 text-right font-bold text-slate-900 dark:text-white">
+                {{ it.subtotal_pieza_neto|format_clp }}
+              </td>
+            </tr>
+          {% endfor %}
+
+          {% if quote.hardware_items %}
+            {% for hw in quote.hardware_items %}
+              {% set hw_row_idx = quote.items|length + loop.index %}
+              <tr>
+                <td class="py-2.5 px-3 text-center font-bold text-amber-500 text-xs">
+                  #{{ hw_row_idx }}
+                </td>
+                <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+                  <div>{{ hw.nombre_insumo }}</div>
+                  <div class="text-[10px] text-slate-400 font-normal">Componente de fijación y ensamble</div>
+                </td>
+                <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">
+                  <span class="inline-block px-1.5 py-0.2 rounded-none bg-amber-500/10 text-amber-500 font-bold text-[10px] border border-amber-500/30">
+                    Hardware / Insumo
+                  </span>
+                </td>
+                <td class="py-2.5 px-3 text-center font-bold text-slate-800 dark:text-slate-200">
+                  {{ hw.cantidad }}
+                </td>
+                <td class="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300 text-xs">
+                  {{ hw.precio_unitario_venta_clp|format_clp }}
+                </td>
+                <td class="py-2.5 px-3 text-right font-bold text-slate-900 dark:text-white">
+                  {{ hw.subtotal_neto_clp|format_clp }}
+                </td>
+              </tr>
+            {% endfor %}
+          {% endif %}
+
+          {% if quote.subtotal_cad_neto > 0 %}
+            {% set cad_row_idx = quote.items|length + (quote.hardware_items|length if quote.hardware_items else 0) + 1 %}
+            <tr>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-400 text-xs">
+                #{{ cad_row_idx }}
+              </td>
+              <td class="py-2.5 px-3 font-bold text-slate-900 dark:text-white">
+                <div>Servicio de Diseño CAD 3D</div>
+                <div class="text-[10px] text-slate-400 font-normal">Desarrollo, modelado digital y optimización paramétrica</div>
+              </td>
+              <td class="py-2.5 px-3 text-xs text-slate-600 dark:text-slate-300">
+                <span class="inline-block px-1.5 py-0.2 rounded-none bg-cyan-500/10 text-cyan-400 font-bold text-[10px] border border-cyan-500/30">
+                  Ingeniería CAD
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold text-slate-800 dark:text-slate-200">
+                1
+              </td>
+              <td class="py-2.5 px-3 text-right text-slate-700 dark:text-slate-300 text-xs">
+                {{ quote.subtotal_cad_neto|format_clp }}
+              </td>
+              <td class="py-2.5 px-3 text-right font-bold text-slate-900 dark:text-white">
+                {{ quote.subtotal_cad_neto|format_clp }}
+              </td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Resumen Financiero y Cuadro de Totales -->
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-5 pt-1">
+      
+      <!-- Notas de Plazos y Garantía -->
+      <div class="text-xs text-slate-500 dark:text-[#8590A6] space-y-1 max-w-md">
+        {% if quote.notas %}
+          <div class="p-2.5 rounded-sm bg-slate-50 dark:bg-[#0B0D10] border border-slate-200 dark:border-[#242933] text-slate-700 dark:text-slate-300 mb-2">
+            <b>OBSERVACIONES TÉCNICAS:</b> {{ quote.notas }}
+          </div>
+        {% endif %}
+        <p>• Los trabajos inician producción tras el abono del 50% de anticipo y el saldo contra entrega conforme.</p>
+        <p>• Tolerancia dimensional estándar FDM +/- 0.3mm con verificación dimensional previa a entrega.</p>
+        <p>• Validez de la oferta: {{ quote.dias_validez }} días corridos a contar de la fecha de emisión.</p>
+      </div>
+
+      <!-- Cuadro de Totales Consolidado -->
+      <div class="w-full sm:w-80 rounded-sm bg-slate-50 dark:bg-[#0B0D10] p-4 border border-slate-300 dark:border-[#242933] space-y-1.5 text-xs tabular-nums">
+        
+        <div class="flex justify-between items-center text-slate-600 dark:text-[#8590A6]">
+          <span>Subtotal Partidas (Neto):</span>
+          <span class="font-bold text-slate-900 dark:text-white">{{ (quote.subtotal_piezas_neto + quote.subtotal_cad_neto + (quote.subtotal_hardware_neto or 0))|format_clp }}</span>
+        </div>
+
+        {% if quote.recargo_urgencia_clp > 0 %}
+          <div class="flex justify-between items-center text-rose-500">
+            <span>Urgencia ({{ quote.recargo_urgencia_percent|int }}%):</span>
+            <span class="font-semibold">+ {{ quote.recargo_urgencia_clp|format_clp }}</span>
+          </div>
+        {% endif %}
+
+        {% if quote.embalaje_clp > 0 %}
+          <div class="flex justify-between items-center text-slate-600 dark:text-[#8590A6]">
+            <span>Embalaje / Despacho:</span>
+            <span class="font-semibold text-slate-900 dark:text-white">{{ quote.embalaje_clp|format_clp }}</span>
+          </div>
+        {% endif %}
+
+        {% if quote.ajuste_manual != 0 %}
+          <div class="flex justify-between items-center text-slate-600 dark:text-[#8590A6]">
+            <span>Ajuste Comercial:</span>
+            <span class="font-semibold {% if quote.ajuste_manual > 0 %}text-emerald-500{% else %}text-amber-500{% endif %}">
+              {{ quote.ajuste_manual|format_clp }}
+            </span>
+          </div>
+        {% endif %}
+
+        <div class="flex justify-between items-center text-slate-700 dark:text-slate-200 pt-1.5 border-t border-slate-200 dark:border-[#242933] font-bold">
+          <span>Subtotal Neto:</span>
+          <span>{{ quote.total_neto|format_clp }}</span>
+        </div>
+
+        {% if quote.aplica_iva == "Con IVA" %}
+          <div class="flex justify-between items-center text-slate-600 dark:text-[#8590A6]">
+            <span>IVA ({{ quote.tasa_iva_percent|int }}%):</span>
+            <span class="font-semibold">{{ quote.iva_clp|format_clp }}</span>
+          </div>
+        {% endif %}
+
+        <div class="flex justify-between items-baseline pt-2 border-t-2 border-amber-500 text-slate-900 dark:text-white">
+          <span class="text-xs font-bold uppercase tracking-wider">TOTAL GENERAL:</span>
+          <span class="text-2xl font-black text-amber-500 dark:text-amber-400">
+            {{ quote.total_final|format_clp }}
+          </span>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Ficha de Transferencia Bancaria -->
+    <div class="p-4 rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] text-xs">
+      <div class="flex items-center gap-2 font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider mb-2">
+        <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+        <span>DATOS_TRANSFERENCIA_BANCARIA</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-slate-600 dark:text-[#8590A6]">
+        <div><b>Banco:</b> {{ rates.banco or 'Banco de Chile' }}</div>
+        <div><b>Tipo:</b> {{ rates.tipo_cuenta or 'Cuenta Corriente' }}</div>
+        <div><b>N° Cuenta:</b> {{ rates.numero_cuenta or '123-45678-00' }}</div>
+        <div><b>RUT:</b> {{ rates.rut_titular or rates.rut_empresa }}</div>
+      </div>
+      <div class="mt-2 text-[11px] text-slate-500">
+        Titular: <b>{{ rates.titular_cuenta or rates.nombre_taller }}</b> • Enviar comprobante a: <b>{{ rates.correo_pagos or rates.correo_contacto }}</b> (Ref: Folio <b>{{ quote.correlative }}</b>).
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,636 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Alerta de Parámetros Guardados -->
+  {% if saved %}
+    <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 shadow-sm flex items-start gap-3">
+      <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div>
+        <h4 class="font-bold text-sm">¡Parámetros actualizados exitosamente!</h4>
+        <p class="text-xs text-emerald-700 dark:text-emerald-400 mt-0.5">Las nuevas tarifas y constantes operacionales han sido guardadas en la base de datos persistente.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  <!-- Encabezado de la Pestaña 4 -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-400">
+          PESTAÑA 4 DE 4
+        </span>
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Configuración Operacional y Catálogos de Taller</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white mt-1">
+        Parámetros del Sistema
+      </h1>
+      <p class="mt-0.5 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+        Gestione las constantes de taller: tarifas horarias, márgenes, materiales, post-procesos, urgencias y datos bancarios.
+      </p>
+    </div>
+  </div>
+
+  <!-- Formulario Principal de Tarifas Generales -->
+  <form method="POST" action="/parametros/guardar" class="space-y-6">
+
+    <!-- Sección 1: Tarifas Generales y Factores Financieros -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-400 font-bold text-xs">1</span>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Tarifas Generales de Operación</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+        
+        <div>
+          <label for="tarifa_hora_maquina" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Tarifa Hora Máquina</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">$</span>
+            <input type="number" id="tarifa_hora_maquina" name="tarifa_hora_maquina" step="100" min="0" value="{{ rates.tarifa_hora_maquina|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-7 pr-12 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">CLP/h</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: $1.000 CLP/h</p>
+        </div>
+
+        <div>
+          <label for="tarifa_hora_cad" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Tarifa Hora Diseño CAD</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">$</span>
+            <input type="number" id="tarifa_hora_cad" name="tarifa_hora_cad" step="500" min="0" value="{{ rates.tarifa_hora_cad|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-7 pr-12 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">CLP/h</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: $6.000 CLP/h</p>
+        </div>
+
+        <div>
+          <label for="margen_produccion" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Margen sobre Costo Prod.</label>
+          <div class="relative">
+            <input type="number" id="margen_produccion" name="margen_produccion" step="1" min="0" max="200" value="{{ rates.margen_produccion|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 pr-7 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">%</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: 30%</p>
+        </div>
+
+        <div>
+          <label for="merma_material" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Merma de Material</label>
+          <div class="relative">
+            <input type="number" id="merma_material" name="merma_material" step="1" min="0" max="50" value="{{ rates.merma_material|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 pr-7 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">%</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: 10%</p>
+        </div>
+
+        <div>
+          <label for="costo_fijo_pedido" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Costo Fijo por Pedido</label>
+          <div class="relative">
+            <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400">$</span>
+            <input type="number" id="costo_fijo_pedido" name="costo_fijo_pedido" step="100" min="0" value="{{ rates.costo_fijo_pedido|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 pl-7 pr-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: $0 CLP</p>
+        </div>
+
+        <div>
+          <label for="margen_minimo_aceptable" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Margen Mínimo Aceptable</label>
+          <div class="relative">
+            <input type="number" id="margen_minimo_aceptable" name="margen_minimo_aceptable" step="1" min="0" max="100" value="{{ rates.margen_minimo_aceptable|int }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 pr-7 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">%</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: 15%</p>
+        </div>
+
+        <div>
+          <label for="tasa_iva" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Tasa de IVA</label>
+          <div class="relative">
+            <input type="number" id="tasa_iva" name="tasa_iva" step="0.5" min="0" max="50" value="{{ rates.tasa_iva }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 pr-7 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">%</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: 19%</p>
+        </div>
+
+        <div>
+          <label for="dias_validez_cotizacion" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Validez Cotización</label>
+          <div class="relative">
+            <input type="number" id="dias_validez_cotizacion" name="dias_validez_cotizacion" min="1" max="60" value="{{ rates.dias_validez_cotizacion }}"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 pr-10 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">días</span>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-400">Por defecto: 7 días</p>
+        </div>
+
+        <div>
+          <label for="folio_actual" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Folio Secuencial Actual</label>
+          <input type="number" id="folio_actual" name="folio_actual" min="1" value="{{ rates.folio_actual }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white font-mono font-bold">
+          <p class="mt-1 text-[11px] text-slate-400">Continuidad del libro Excel</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Sección 2: Datos de Contacto y Transferencia Bancaria -->
+    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center gap-2.5 pb-3 mb-4 border-b border-slate-100 dark:border-slate-800">
+        <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400 font-bold text-xs">2</span>
+        <h2 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">Información del Taller y Pagos Bancarios</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+        <div>
+          <label for="nombre_taller" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Nombre del Taller</label>
+          <input type="text" id="nombre_taller" name="nombre_taller" value="{{ rates.nombre_taller }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="ubicacion_taller" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Ubicación del Taller</label>
+          <input type="text" id="ubicacion_taller" name="ubicacion_taller" value="{{ rates.ubicacion_taller }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="rut_empresa" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">RUT Empresa</label>
+          <input type="text" id="rut_empresa" name="rut_empresa" value="{{ rates.rut_empresa or '' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="correo_contacto" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Correo Electrónico Contacto</label>
+          <input type="email" id="correo_contacto" name="correo_contacto" value="{{ rates.correo_contacto or '' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="telefono_whatsapp" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Teléfono / WhatsApp</label>
+          <input type="text" id="telefono_whatsapp" name="telefono_whatsapp" value="{{ rates.telefono_whatsapp or '' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <!-- Campos Bancarios Estructurados Dinámicos -->
+        <div>
+          <label for="banco" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Banco para Transferencias</label>
+          <input type="text" id="banco" name="banco" value="{{ rates.banco or 'Banco de Chile' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="tipo_cuenta" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Tipo de Cuenta</label>
+          <input type="text" id="tipo_cuenta" name="tipo_cuenta" value="{{ rates.tipo_cuenta or 'Cuenta Corriente' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="numero_cuenta" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Número de Cuenta</label>
+          <input type="text" id="numero_cuenta" name="numero_cuenta" value="{{ rates.numero_cuenta or '123-45678-00' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="titular_cuenta" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Titular de la Cuenta</label>
+          <input type="text" id="titular_cuenta" name="titular_cuenta" value="{{ rates.titular_cuenta or 'matriz3dlab SpA' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="rut_titular" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">RUT del Titular</label>
+          <input type="text" id="rut_titular" name="rut_titular" value="{{ rates.rut_titular or rates.rut_empresa or '76.987.654-3' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div>
+          <label for="correo_pagos" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Correo de Confirmación Pagos</label>
+          <input type="email" id="correo_pagos" name="correo_pagos" value="{{ rates.correo_pagos or 'pagos@matriz3dlab.cl' }}"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">
+        </div>
+
+        <div class="sm:col-span-2 md:col-span-3">
+          <label for="datos_transferencia" class="block font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">Nota Adicional / Leyenda de Transferencia</label>
+          <textarea id="datos_transferencia" name="datos_transferencia" rows="2"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-brand-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/50 dark:text-white">{{ rates.datos_transferencia or '' }}</textarea>
+        </div>
+      </div>
+
+      <!-- Botón de Guardar Tarifas -->
+      <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+        <button type="submit"
+          class="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-brand-500 transition-colors cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          Guardar Parámetros de Taller
+        </button>
+      </div>
+
+    </div>
+
+  </form>
+
+  <!-- Sección 3: Tablas y Catálogos Maestros (CRUD Completo) -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- 1. Catálogo de Materiales -->
+    <div id="materiales" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">1. Catálogo de Materiales</h3>
+          <p class="text-[11px] text-slate-500">Precio por kg y factor de dificultad de impresión</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-300">
+          {{ materials|length }} materiales
+        </span>
+      </div>
+
+      <!-- Lista de Materiales Existentes con Edición Directa -->
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-5">Material</span>
+          <span class="col-span-3 text-right">$/kg</span>
+          <span class="col-span-2 text-center">Factor</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for m in materials %}
+        <form method="POST" action="/parametros/materiales/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="material_id" value="{{ m.id }}">
+          <div class="col-span-5">
+            <input type="text" name="name" value="{{ m.name }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="cost_per_kg" value="{{ m.cost_per_kg|int }}" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="difficulty_factor" value="{{ m.difficulty_factor }}" min="0.5" max="5.0" step="0.05" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/materiales/{{ m.id }}/eliminar" title="Eliminar material" onclick="return confirm('¿Eliminar {{ m.name }}?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nuevo Material -->
+        <form method="POST" action="/parametros/materiales/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-5">
+            <input type="text" name="name" placeholder="+ Nuevo Material" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="cost_per_kg" placeholder="$/kg CLP" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="difficulty_factor" value="1.0" min="0.5" max="5.0" step="0.05" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 2. Tipos de Servicio -->
+    <div id="servicios" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">2. Tipos de Servicio</h3>
+          <p class="text-[11px] text-slate-500">Componentes de impresión 3D y diseño/digitalización CAD</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-300">
+          {{ services|length }} servicios
+        </span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-6">Servicio</span>
+          <span class="col-span-2 text-center">Impr.</span>
+          <span class="col-span-2 text-center">CAD</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for s in services %}
+        <form method="POST" action="/parametros/servicios/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="service_id" value="{{ s.id }}">
+          <div class="col-span-6">
+            <input type="text" name="name" value="{{ s.name }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 text-center">
+            <input type="checkbox" name="includes_printing" value="true" {% if s.includes_printing %}checked{% endif %} class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+          </div>
+          <div class="col-span-2 text-center">
+            <input type="checkbox" name="includes_design" value="true" {% if s.includes_design %}checked{% endif %} class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/servicios/{{ s.id }}/eliminar" title="Eliminar servicio" onclick="return confirm('¿Eliminar {{ s.name }}?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nuevo Servicio -->
+        <form method="POST" action="/parametros/servicios/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-6">
+            <input type="text" name="name" placeholder="+ Nuevo Servicio" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 text-center">
+            <label class="text-[10px] text-slate-500 block">Impr.</label>
+            <input type="checkbox" name="includes_printing" value="true" checked class="rounded border-slate-300 text-brand-600">
+          </div>
+          <div class="col-span-2 text-center">
+            <label class="text-[10px] text-slate-500 block">CAD</label>
+            <input type="checkbox" name="includes_design" value="true" class="rounded border-slate-300 text-brand-600">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. Opciones de Post-Proceso -->
+    <div id="post-procesos" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">3. Opciones de Post-Proceso</h3>
+          <p class="text-[11px] text-slate-500">Costo fijo unitario por pieza para acabados y pintura</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-300">
+          {{ post_procs|length }} opciones
+        </span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-7">Acabado</span>
+          <span class="col-span-3 text-right">Tarifa ($/pieza)</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for p in post_procs %}
+        <form method="POST" action="/parametros/post-procesos/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="post_id" value="{{ p.id }}">
+          <div class="col-span-7">
+            <input type="text" name="name" value="{{ p.name }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="cost_per_piece" value="{{ p.cost_per_piece|int }}" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/post-procesos/{{ p.id }}/eliminar" title="Eliminar opción" onclick="return confirm('¿Eliminar {{ p.name }}?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nuevo Post-Proceso -->
+        <form method="POST" action="/parametros/post-procesos/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-7">
+            <input type="text" name="name" placeholder="+ Nuevo Acabado" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="cost_per_piece" placeholder="$/pieza" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 4. Urgencias y Plazos -->
+    <div id="urgencias" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">4. Urgencia y Plazos</h3>
+          <p class="text-[11px] text-slate-500">Recargo porcentual sobre producción y tiempo de entrega</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-300">
+          {{ urgencies|length }} plazos
+        </span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-4">Modalidad</span>
+          <span class="col-span-2 text-center">Recargo %</span>
+          <span class="col-span-4">Plazo Estimado</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for u in urgencies %}
+        <form method="POST" action="/parametros/urgencias/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="urgency_id" value="{{ u.id }}">
+          <div class="col-span-4">
+            <input type="text" name="name" value="{{ u.name }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="surcharge_percent" value="{{ u.surcharge_percent|int }}" min="0" max="200" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-4">
+            <input type="text" name="estimated_turnaround" value="{{ u.estimated_turnaround }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/urgencias/{{ u.id }}/eliminar" title="Eliminar opción" onclick="return confirm('¿Eliminar {{ u.name }}?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nueva Urgencia -->
+        <form method="POST" action="/parametros/urgencias/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-4">
+            <input type="text" name="name" placeholder="+ Modalidad" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="surcharge_percent" placeholder="% Recargo" min="0" max="200" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-4">
+            <input type="text" name="estimated_turnaround" placeholder="Plazo (ej: 24 a 48 hrs)" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 5. Métodos de Entrega -->
+    <div id="entregas" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">5. Métodos de Entrega</h3>
+          <p class="text-[11px] text-slate-500">Opciones de despacho y recargo por embalaje</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-100 text-brand-700 dark:bg-blue-950 dark:text-accent-300">
+          {{ deliveries|length }} métodos
+        </span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-7">Método de Envío</span>
+          <span class="col-span-3 text-right">Embalaje ($)</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for d in deliveries %}
+        <form method="POST" action="/parametros/entregas/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="delivery_id" value="{{ d.id }}">
+          <div class="col-span-7">
+            <input type="text" name="name" value="{{ d.name }}" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="packaging_cost" value="{{ d.packaging_cost|int }}" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/entregas/{{ d.id }}/eliminar" title="Eliminar método" onclick="return confirm('¿Eliminar {{ d.name }}?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nuevo Método -->
+        <form method="POST" action="/parametros/entregas/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-7">
+            <input type="text" name="name" placeholder="+ Nuevo Método de Despacho" required
+              class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-3">
+            <input type="number" name="packaging_cost" placeholder="Embalaje $" min="0" step="500" required
+              class="w-full text-right rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Agregar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 6. Escala de Descuento por Cantidad -->
+    <div id="descuentos" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-100 dark:border-slate-800">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">6. Descuentos por Volumen</h3>
+          <p class="text-[11px] text-slate-500">Escalas automáticas por cantidad de unidades por pieza</p>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          {{ discounts|length }} tramos
+        </span>
+      </div>
+
+      <div class="space-y-2 text-xs">
+        <div class="grid grid-cols-12 gap-1 text-[10px] font-bold uppercase text-slate-400 px-1">
+          <span class="col-span-4 text-center">Desde (un.)</span>
+          <span class="col-span-4 text-center">Hasta (un.)</span>
+          <span class="col-span-2 text-center">Desc. %</span>
+          <span class="col-span-2 text-center">Acciones</span>
+        </div>
+
+        {% for dc in discounts %}
+        <form method="POST" action="/parametros/descuentos/guardar" class="grid grid-cols-12 gap-1.5 items-center p-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
+          <input type="hidden" name="discount_id" value="{{ dc.id }}">
+          <div class="col-span-4">
+            <input type="number" name="min_units" value="{{ dc.min_units }}" min="1" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-4">
+            <input type="number" name="max_units" value="{{ dc.max_units or '' }}" placeholder="Sin límite" min="1"
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs font-mono text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="discount_percent" value="{{ dc.discount_percent|int }}" min="0" max="100" step="1" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs font-mono font-bold text-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-emerald-400">
+          </div>
+          <div class="col-span-2 flex items-center justify-center gap-1">
+            <button type="submit" title="Guardar cambios" class="p-1 rounded bg-brand-50 hover:bg-brand-100 text-brand-600 dark:bg-brand-950/60 dark:text-accent-300 text-xs font-bold cursor-pointer">
+              ✓
+            </button>
+            <button type="submit" formaction="/parametros/descuentos/{{ dc.id }}/eliminar" title="Eliminar tramo" onclick="return confirm('¿Eliminar este tramo de descuento?');" class="p-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 text-xs cursor-pointer">
+              ✕
+            </button>
+          </div>
+        </form>
+        {% endfor %}
+
+        <!-- Formulario para Agregar Nuevo Rango -->
+        <form method="POST" action="/parametros/descuentos/guardar" class="grid grid-cols-12 gap-1.5 items-center p-2 rounded-xl bg-blue-50/50 dark:bg-blue-950/20 border border-dashed border-blue-200 dark:border-blue-900/40 mt-3">
+          <div class="col-span-4">
+            <input type="number" name="min_units" placeholder="Mínimo" min="1" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-4">
+            <input type="number" name="max_units" placeholder="Máximo (o vacío)" min="1"
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <input type="number" name="discount_percent" placeholder="% Desc" min="0" max="100" step="1" required
+              class="w-full text-center rounded-lg border border-slate-300 bg-white px-1 py-1 text-xs text-slate-900 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+          </div>
+          <div class="col-span-2">
+            <button type="submit" class="w-full py-1 rounded bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs cursor-pointer transition-colors">
+              + Tramo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}
+
