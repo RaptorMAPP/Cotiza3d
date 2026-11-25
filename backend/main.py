@@ -11,8 +11,7 @@ from fastapi.responses import JSONResponse
 
 from backend.config import settings
 from backend.logger import logger
-from backend.database import init_db, test_db_connection, seed_initial_data_if_empty, SessionLocal
-from backend.services.parameter_service import ParameterService
+from backend.database import init_db, test_db_connection, seed_initial_data_if_empty
 from backend.routers.web import web_router
 from backend.routers.quotes_api import api_router
 from backend.routers.parameters_api import parameters_api

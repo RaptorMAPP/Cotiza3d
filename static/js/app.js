@@ -1,53 +1,106 @@
 /**
  * matriz3dlab - Script Principal Frontend
- * Control de tema oscuro/claro, menú móvil y feedback reactivo HTMX.
+ * Estilo: Enterprise / Modular (Atlas Design System v1.0.0)
+ * Control de tema accesible, navegación lateral responsive y telemetría HTMX.
  */
 
 document.addEventListener("DOMContentLoaded", () => {
-  // 1. Manejo de Modo Oscuro / Claro
+  // =========================================================================
+  // 1. Manejo Accesible de Tema (Claro / Oscuro) con Persistencia
+  // =========================================================================
   const themeToggleBtn = document.getElementById("theme-toggle");
   const darkIcon = document.getElementById("theme-toggle-dark-icon");
   const lightIcon = document.getElementById("theme-toggle-light-icon");
+  const themeLabel = document.getElementById("theme-toggle-label");
 
-  function updateIcons() {
-    const isDark = document.documentElement.classList.contains("dark");
-    if (darkIcon && lightIcon) {
-      if (isDark) {
-        darkIcon.classList.add("hidden");
-        lightIcon.classList.remove("hidden");
-      } else {
-        lightIcon.classList.add("hidden");
-        darkIcon.classList.remove("hidden");
-      }
+  function applyTheme(theme) {
+    if (theme === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.documentElement.classList.add("dark");
+      if (darkIcon) darkIcon.classList.add("hidden");
+      if (lightIcon) lightIcon.classList.remove("hidden");
+      if (themeLabel) themeLabel.textContent = "Tema Claro";
+      if (themeToggleBtn) themeToggleBtn.setAttribute("aria-label", "Cambiar a tema claro");
+    } else {
+      document.documentElement.setAttribute("data-theme", "light");
+      document.documentElement.classList.remove("dark");
+      if (lightIcon) lightIcon.classList.add("hidden");
+      if (darkIcon) darkIcon.classList.remove("hidden");
+      if (themeLabel) themeLabel.textContent = "Tema Oscuro";
+      if (themeToggleBtn) themeToggleBtn.setAttribute("aria-label", "Cambiar a tema oscuro");
     }
   }
 
-  updateIcons();
+  // Leer preferencia inicial
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem("color-theme") || 
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  } catch (e) {
+    savedTheme = "light";
+  }
+  applyTheme(savedTheme);
 
   if (themeToggleBtn) {
     themeToggleBtn.addEventListener("click", () => {
-      if (document.documentElement.classList.contains("dark")) {
-        document.documentElement.classList.remove("dark");
-        localStorage.setItem("color-theme", "light");
-      } else {
-        document.documentElement.classList.add("dark");
-        localStorage.setItem("color-theme", "dark");
+      const currentTheme = document.documentElement.getAttribute("data-theme") || "light";
+      const nextTheme = currentTheme === "dark" ? "light" : "dark";
+      applyTheme(nextTheme);
+      try {
+        localStorage.setItem("color-theme", nextTheme);
+      } catch (e) {
+        // Fallback si localStorage está bloqueado
       }
-      updateIcons();
     });
   }
 
-  // 2. Control de menú para móviles
+  // =========================================================================
+  // 2. Control de Barra Lateral (Sidebar) en Dispositivos Móviles
+  // =========================================================================
   const mobileMenuBtn = document.getElementById("mobile-menu-btn");
-  const mobileMenu = document.getElementById("mobile-menu");
+  const sidebar = document.getElementById("app-sidebar");
+  const sidebarOverlay = document.getElementById("sidebar-overlay");
 
-  if (mobileMenuBtn && mobileMenu) {
+  function openSidebar() {
+    if (sidebar) {
+      sidebar.classList.add("open");
+      if (sidebarOverlay) sidebarOverlay.classList.remove("hidden");
+      if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", "true");
+    }
+  }
+
+  function closeSidebar() {
+    if (sidebar) {
+      sidebar.classList.remove("open");
+      if (sidebarOverlay) sidebarOverlay.classList.add("hidden");
+      if (mobileMenuBtn) mobileMenuBtn.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  if (mobileMenuBtn) {
     mobileMenuBtn.addEventListener("click", () => {
-      mobileMenu.classList.toggle("hidden");
+      if (sidebar && sidebar.classList.contains("open")) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
     });
   }
 
-  // 3. Feedback Visual y Telemetría HTMX
+  if (sidebarOverlay) {
+    sidebarOverlay.addEventListener("click", closeSidebar);
+  }
+
+  // Cerrar sidebar con Escape en móvil
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && sidebar && sidebar.classList.contains("open")) {
+      closeSidebar();
+    }
+  });
+
+  // =========================================================================
+  // 3. Telemetría y Feedback Visual HTMX
+  // =========================================================================
   document.body.addEventListener("htmx:afterSwap", (evt) => {
     if (evt.detail.target.id === "summary-card") {
       const displayTotal = document.getElementById("display-total-price");
@@ -60,18 +113,17 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Manejo de estado en vuelo para telemetría
   document.body.addEventListener("htmx:beforeRequest", (evt) => {
     const summaryCard = document.getElementById("summary-card");
     if (summaryCard) {
-      summaryCard.classList.add("opacity-95");
+      summaryCard.classList.add("opacity-80");
     }
   });
 
   document.body.addEventListener("htmx:afterRequest", (evt) => {
     const summaryCard = document.getElementById("summary-card");
     if (summaryCard) {
-      summaryCard.classList.remove("opacity-95");
+      summaryCard.classList.remove("opacity-80");
     }
   });
 });

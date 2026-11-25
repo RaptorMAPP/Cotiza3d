@@ -26,7 +26,7 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     APP_ENV=production \
-    APP_PORT=8000 \
+    APP_PORT=8001 \
     APP_HOST=0.0.0.0
 
 # Librerías mínimas de runtime (curl para healthcheck, libpq5 para PostgreSQL)
@@ -57,14 +57,14 @@ RUN chmod +x /app/docker-entrypoint.sh
 # Cambiar al usuario no privilegiado
 USER appuser
 
-# Exponer el puerto predeterminado
-EXPOSE 8000
+# Exponer el puerto predeterminado (8001 sin colisiones)
+EXPOSE 8001
 
 # Healthcheck interno del contenedor
 HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD curl -f http://localhost:${APP_PORT:-8000}/health || exit 1
+    CMD curl -f http://localhost:${APP_PORT:-8001}/health || exit 1
 
 ENTRYPOINT ["/app/docker-entrypoint.sh"]
 
 # Comando de arranque del servidor ASGI Uvicorn
-CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${APP_PORT:-8000} --workers 1"]
+CMD ["sh", "-c", "uvicorn backend.main:app --host 0.0.0.0 --port ${APP_PORT:-8001} --workers 1"]

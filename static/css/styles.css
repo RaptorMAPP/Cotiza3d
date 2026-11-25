@@ -1,12 +1,75 @@
 /* ==========================================================================
    matriz3dlab - Sistema de Ingeniería y Fabricación Aditiva 3D
-   Estética Auténtica: Additive Manufacturing Workshop & Engineering Lab
+   Estilo: Enterprise / Modular (Atlas Design System v1.0.0)
    ========================================================================== */
 
-/* 1. Tipografía y Alineación Numérica Estricta */
+:root {
+  color-scheme: light;
+  --bg: #edf1f4;
+  --surface: #ffffff;
+  --nav: #173b49;
+  --navtext: #e3eef2;
+  --text: #20313c;
+  --muted: #566b78;
+  --border: #d5dfe5;
+  --accent: #17677d;
+  --on: #ffffff;
+  --soft: #e5f0f4;
+  --good: #176b49;
+  --warn: #875600;
+  --bad: #a42e43;
+
+  /* Constantes de Radio y Espaciado Atlas */
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 9px;
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+:root[data-theme="dark"],
+:root.dark {
+  color-scheme: dark;
+  --bg: #101b23;
+  --surface: #192933;
+  --nav: #12232d;
+  --navtext: #e3eef2;
+  --text: #e5edf2;
+  --muted: #a5bac7;
+  --border: #344955;
+  --accent: #7ac7dc;
+  --on: #102630;
+  --soft: #263f4d;
+  --good: #83d7ae;
+  --warn: #f1c477;
+  --bad: #ffa0ae;
+
+  --shadow-subtle: 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+/* 1. Reset Global y Tipografía Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
 html {
   scroll-behavior: smooth;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tipografía Monospace y Alineación Numérica Estricta */
+.font-mono,
+code, kbd, samp, pre {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
 .tabular-nums {
@@ -16,118 +79,476 @@ html {
 
 /* 2. Scrollbars de Taller / Bajo Perfil */
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B0D10;
+  background: var(--bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #242933;
-  border-radius: 0px;
+  background-color: var(--border);
+  border-radius: var(--radius-sm);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background-color: #F59E0B;
+  background-color: var(--accent);
 }
 
-/* 3. Textura de Dibujo Técnico y Rejilla Milimétrica CAD */
-.blueprint-grid {
-  background-color: #0B0D10;
-  background-image: 
-    linear-gradient(rgba(36, 41, 51, 0.45) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(36, 41, 51, 0.45) 1px, transparent 1px),
-    linear-gradient(rgba(36, 41, 51, 0.15) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(36, 41, 51, 0.15) 1px, transparent 1px);
-  background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px;
+/* 3. Estructura Shell Enterprise Modular */
+.app-header {
+  height: 64px;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 20px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
 }
 
-.blueprint-grid-subtle {
-  background-image: 
-    linear-gradient(rgba(36, 41, 51, 0.25) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(36, 41, 51, 0.25) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-/* 4. Marcadores de Mira Técnica (Corner Crosshairs) */
-.cad-bay {
-  position: relative;
-}
-
-.cad-bay::before {
-  content: "+";
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 18px;
   font-weight: 700;
-  color: #8590A6;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 10;
+  letter-spacing: -0.5px;
+  color: var(--text);
+  text-decoration: none;
 }
 
-.cad-bay::after {
-  content: "+";
-  position: absolute;
-  top: 4px;
-  right: 6px;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 13px;
+.app-brand .brand-badge {
+  font-size: 10px;
   font-weight: 700;
-  color: #8590A6;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 10;
+  letter-spacing: 1.5px;
+  color: var(--accent);
 }
 
-.cad-bay-bottom::before {
-  content: "+";
-  position: absolute;
-  bottom: 4px;
-  left: 6px;
-  font-family: "JetBrains Mono", monospace;
+.app-crumb {
+  flex: 1;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.app-aside {
+  position: fixed;
+  top: 64px;
+  bottom: 0;
+  left: 0;
+  width: 224px;
+  background-color: var(--nav);
+  color: var(--navtext);
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  z-index: 30;
+  border-right: 1px solid var(--border);
+  transition: transform 0.2s ease-in-out;
+}
+
+.app-aside a,
+.app-aside button.nav-item {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
   font-size: 13px;
-  font-weight: 700;
-  color: #8590A6;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 10;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.cad-bay-bottom::after {
-  content: "+";
-  position: absolute;
-  bottom: 4px;
-  right: 6px;
-  font-family: "JetBrains Mono", monospace;
+.app-aside a.active,
+.app-aside a:hover,
+.app-aside button.nav-item:hover,
+.app-aside button.nav-item.active {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.app-aside a.active {
+  border-left: 3px solid var(--accent);
+}
+
+.app-aside details {
+  padding: 4px 0;
+}
+
+.app-aside details summary {
+  cursor: pointer;
+  padding: 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--navtext);
+  opacity: 0.8;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-aside details summary::-webkit-details-marker {
+  display: none;
+}
+
+.app-aside details nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 8px;
+  margin-top: 4px;
+}
+
+.app-aside footer {
+  margin-top: auto;
+  font-size: 11px;
+  opacity: 0.8;
+  line-height: 1.6;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.app-main {
+  margin-left: 224px;
+  padding: 24px;
+  max-width: 1800px;
+  min-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 4. Módulos y Paneles Atlas */
+.panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow-subtle);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+  margin: 0;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* 5. Métricas y KPIs Atlas (4 cols desktop, 2 tablet, 1 mobile) */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.metric-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow-subtle);
+}
+
+.metric-card.good {
+  border-top-color: var(--good);
+}
+
+.metric-card.warn {
+  border-top-color: var(--warn);
+}
+
+.metric-card.bad {
+  border-top-color: var(--bad);
+}
+
+.metric-card strong {
+  display: block;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin: 6px 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-card small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* 6. Barra de Contexto de Unidad Operacional */
+.context-bar {
+  background-color: var(--soft);
+  border: 1px solid var(--border);
+  padding: 10px 16px;
+  margin-bottom: 20px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.context-bar label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: 13px;
-  font-weight: 700;
-  color: #8590A6;
-  line-height: 1;
-  pointer-events: none;
-  z-index: 10;
+  font-weight: 600;
+  color: var(--text);
 }
 
-/* 5. Zona de Carga Técnica Drag & Drop */
+.context-bar .status-indicator {
+  color: var(--good);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 7. Tablas y Envoltorios de Desplazamiento Local */
+.tablewrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+}
+
+table.atlas-table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+table.atlas-table th,
+table.atlas-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.atlas-table th {
+  background-color: var(--soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+table.atlas-table tr:last-child td {
+  border-bottom: none;
+}
+
+table.atlas-table tr:hover td {
+  background-color: var(--soft);
+}
+
+/* 8. Insignias / Pills Semánticas */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background-color: var(--soft);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid var(--border);
+}
+
+.pill.good {
+  color: var(--good);
+  border-color: currentColor;
+}
+
+.pill.warn {
+  color: var(--warn);
+  border-color: currentColor;
+}
+
+.pill.bad {
+  color: var(--bad);
+  border-color: currentColor;
+}
+
+.pill.neutral {
+  color: var(--muted);
+}
+
+/* 9. Botones y Controles */
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+button {
+  cursor: pointer;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Foco visible estricto WCAG AA (3px solid accent, outline-offset: 2px) */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+button.primary,
+.btn-primary {
+  background-color: var(--accent);
+  color: var(--on);
+  border-color: var(--accent);
+}
+
+button.primary:hover,
+.btn-primary:hover {
+  filter: brightness(1.1);
+  border-color: var(--accent);
+}
+
+button.secondary,
+.btn-secondary {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+button.secondary:hover,
+.btn-secondary:hover {
+  background-color: var(--soft);
+  border-color: var(--accent);
+}
+
+/* 10. Barras de Distribución y Progreso */
+.barrow {
+  display: grid;
+  grid-template-columns: 100px 1fr 45px;
+  gap: 12px;
+  align-items: center;
+  margin: 12px 0;
+}
+
+.track {
+  height: 8px;
+  background-color: var(--soft);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background-color: var(--accent);
+  border-radius: var(--radius-sm);
+  transition: width 0.3s ease;
+}
+
+/* 11. Carga Técnica Drag & Drop (Dropzone 3D) */
 .dropzone-technical {
-  border: 1px dashed #323946;
-  transition: all 120ms ease-out;
+  border: 2px dashed var(--border);
+  background-color: var(--surface);
+  border-radius: var(--radius);
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+}
+
+.dropzone-technical:hover {
+  border-color: var(--accent);
+  background-color: var(--soft);
 }
 
 .drag-over-active {
-  border-color: #F59E0B !important;
-  background-color: rgba(245, 158, 11, 0.06) !important;
-  box-shadow: 0 0 15px rgba(245, 158, 11, 0.15) inset;
+  border-color: var(--accent) !important;
+  background-color: var(--soft) !important;
+  box-shadow: 0 0 12px rgba(23, 103, 125, 0.2) inset;
 }
 
-/* 6. Indicadores y Feedback de Telemetría HTMX */
+/* 12. Modales & Diálogos Nativos / Accesibles */
+dialog,
+.atlas-dialog {
+  background-color: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  width: min(520px, 94vw);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+}
+
+dialog::backdrop {
+  background: rgba(16, 27, 35, 0.7);
+  backdrop-filter: blur(2px);
+}
+
+/* 13. Telemetría HTMX & Animaciones */
 .htmx-indicator {
   opacity: 0;
-  transition: opacity 100ms ease-in-out;
+  transition: opacity 120ms ease-in-out;
   pointer-events: none;
 }
 
@@ -139,7 +560,7 @@ html {
 
 @keyframes scan-pulse {
   0% { transform: scale(1); filter: brightness(1); }
-  50% { transform: scale(1.015); filter: brightness(1.25); }
+  50% { transform: scale(1.02); filter: brightness(1.2); }
   100% { transform: scale(1); filter: brightness(1); }
 }
 
@@ -147,68 +568,52 @@ html {
   animation: scan-pulse 280ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
-@keyframes laser-scan {
-  0% { top: 0%; opacity: 0.8; }
-  50% { opacity: 1; }
-  100% { top: 100%; opacity: 0.2; }
+/* 14. Responsive Layout Rules */
+@media (max-width: 1000px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
-.slicer-scanline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, #F59E0B 50%, transparent 100%);
-  box-shadow: 0 0 8px #F59E0B;
-  animation: laser-scan 1.8s infinite linear;
+@media (max-width: 720px) {
+  .app-aside {
+    transform: translateX(-100%);
+  }
+
+  .app-aside.open {
+    transform: translateX(0);
+  }
+
+  .app-main {
+    margin-left: 0;
+    padding: 16px;
+  }
+
+  .app-crumb {
+    display: none;
+  }
+
+  .metrics-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
-/* 7. Estados de Foco Táctil y Botones de Laboratorio */
-input:focus, select:focus, textarea:focus {
-  outline: none !important;
-  border-color: #F59E0B !important;
-  box-shadow: 0 0 0 1px #F59E0B !important;
-}
-
-.btn-lab-primary {
-  background-color: #FF5500;
-  color: #FFFFFF;
-  border: 1px solid #FF6B00;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.15) inset;
-  transition: all 100ms ease;
-}
-
-.btn-lab-primary:hover {
-  background-color: #EA4C00;
-  border-color: #FF7711;
-}
-
-.btn-lab-primary:active {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-.btn-lab-secondary {
-  background-color: #12151B;
-  color: #F3F4F6;
-  border: 1px solid #242933;
-  transition: all 100ms ease;
-}
-
-.btn-lab-secondary:hover {
-  background-color: #181C24;
-  border-color: #8590A6;
-}
-
-.btn-lab-secondary:active {
-  transform: translateY(1px);
-}
-
-/* 8. Estilos de Impresión */
+/* 15. Estilos de Impresión */
 @media print {
-  header, footer, nav, .no-print, #dropzone-3d, .action-buttons {
+  .app-header,
+  .app-aside,
+  footer,
+  .no-print,
+  #dropzone-3d,
+  .action-buttons {
     display: none !important;
   }
+
+  .app-main {
+    margin-left: 0 !important;
+    padding: 0 !important;
+  }
+
   body {
     background-color: #ffffff !important;
     color: #000000 !important;

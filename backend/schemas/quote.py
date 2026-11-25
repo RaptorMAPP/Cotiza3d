@@ -5,7 +5,43 @@ Modela entradas técnicas de ítems, cálculo analítico en CLP y contratos REST
 
 from datetime import datetime
 from typing import List, Optional
-from pydantic import BaseModel, Field, ConfigDict, computed_field
+from pydantic import BaseModel, Field, ConfigDict, computed_field, field_validator
+
+
+def _coerce_float(v) -> float:
+    """Coerce de forma segura enteros, flotantes y cadenas numéricas con coma o punto a float."""
+    if v is None or v == "":
+        return 0.0
+    if isinstance(v, (int, float)):
+        return float(v)
+    if isinstance(v, str):
+        v = v.strip().replace(",", ".")
+        try:
+            return float(v)
+        except ValueError:
+            return 0.0
+    try:
+        return float(v)
+    except (ValueError, TypeError):
+        return 0.0
+
+
+def _coerce_int_qty(v) -> int:
+    """Coerce de forma segura valores de cantidad a enteros positivos mínimos 1."""
+    if v is None or v == "":
+        return 1
+    if isinstance(v, (int, float)):
+        return max(1, int(v))
+    if isinstance(v, str):
+        v = v.strip().replace(",", ".")
+        try:
+            return max(1, int(float(v)))
+        except ValueError:
+            return 1
+    try:
+        return max(1, int(v))
+    except (ValueError, TypeError):
+        return 1
 
 
 # ==================== ÍTEM / PIEZA INDIVIDUAL ====================
@@ -18,6 +54,16 @@ class ItemCalculationInput(BaseModel):
     horas_impresion_por_pieza: float = Field(default=2.5, ge=0.0, description="Tiempo de impresión en horas por unidad")
     cantidad: int = Field(default=1, ge=1, description="Cantidad de unidades a fabricar")
     post_proceso: str = Field(default="Ninguno", description="Opción de acabado o post-procesado")
+
+    @field_validator("gramos_por_pieza", "horas_impresion_por_pieza", mode="before")
+    @classmethod
+    def validate_item_floats(cls, v):
+        return _coerce_float(v)
+
+    @field_validator("cantidad", mode="before")
+    @classmethod
+    def validate_item_cantidad(cls, v):
+        return _coerce_int_qty(v)
 
 
 class ItemCalculationBreakdown(BaseModel):
@@ -60,8 +106,18 @@ class HardwareCalculationInput(BaseModel):
     """Parámetros de entrada para un componente o insumo adicional de ferretería / ensamble."""
     nombre_insumo: str = Field(..., min_length=1, max_length=200, description="Descripción del insumo o hardware")
     cantidad: int = Field(default=1, ge=1, description="Cantidad de unidades")
-    costo_unitario_clp: int = Field(default=0, ge=0, description="Costo unitario en CLP")
+    costo_unitario_clp: float = Field(default=0.0, ge=0.0, description="Costo unitario en CLP")
     aplicar_margen: bool = Field(default=True, description="Si es True, aplica margen de taller; si es False, pasa a costo directo")
+
+    @field_validator("costo_unitario_clp", mode="before")
+    @classmethod
+    def validate_hw_costo(cls, v):
+        return _coerce_float(v)
+
+    @field_validator("cantidad", mode="before")
+    @classmethod
+    def validate_hw_cantidad(cls, v):
+        return _coerce_int_qty(v)
 
 
 class HardwareCalculationBreakdown(BaseModel):
@@ -94,6 +150,11 @@ class OrderCalculationInput(BaseModel):
 
     items: List[ItemCalculationInput] = Field(default_factory=list, description="Listado de piezas 3D a cotizar")
     hardware_items: List[HardwareCalculationInput] = Field(default_factory=list, description="Listado de hardware e insumos adicionales")
+
+    @field_validator("horas_diseno_cad", "ajuste_manual", mode="before")
+    @classmethod
+    def validate_order_floats(cls, v):
+        return _coerce_float(v)
 
 
 class OrderCalculationBreakdown(BaseModel):
@@ -168,44 +229,24 @@ class CotizacionCreate(BaseModel):
     items: List[CotizacionItemCreate] = Field(..., min_length=1, description="Debe contener al menos una pieza 3D")
     hardware_items: List[CotizacionHardwareCreate] = Field(default_factory=list, description="Listado de componentes o hardware adicional")
 
+    @field_validator("horas_diseno_cad", "ajuste_manual", mode="before")
+    @classmethod
+    def validate_create_floats(cls, v):
+        return _coerce_float(v)
+
 
 class CotizacionStatusUpdate(BaseModel):
     """Esquema para actualizar el estado del pedido."""
     estado: str = Field(..., description="Nuevo estado: Borrador, Emitida, Aprobada, Rechazada, Entregada")
 
 
-class GastoCotizacionCreate(BaseModel):
-    """Esquema para registrar un gasto real adicional sobre una cotización."""
-    categoria: str = Field(default="Otros", description="Insumos adicionales / Ferretería, Comisión vendedor, Tercerización, Envíos / Fletes, Otros")
-    descripcion: str = Field(..., min_length=1, max_length=250, description="Detalle del gasto")
-    monto: int = Field(..., ge=0, description="Monto en CLP")
-    fecha: Optional[datetime] = None
+# Re-exportar esquemas de gastos y rentabilidad desde módulo modular
+from backend.schemas.expense import (
+    GastoCotizacionCreate,
+    GastoCotizacionResponse,
+    RentabilidadResponse
+)
 
-
-class GastoCotizacionResponse(BaseModel):
-    """Respuesta de gasto real persistido."""
-    id: int
-    cotizacion_id: int
-    categoria: str
-    descripcion: str
-    monto: int
-    fecha: datetime
-    model_config = ConfigDict(from_attributes=True)
-
-
-class RentabilidadResponse(BaseModel):
-    """Auditoría de rentabilidad real vs costo presupuestado."""
-    cotizacion_id: int
-    correlativo: str
-    cliente_nombre: str
-    estado: str
-    total_cobrado_neto: int
-    total_cobrado_final: int
-    costo_teorico_produccion: int
-    total_gastos_reales: int
-    ganancia_real_neta: int
-    margen_real_efectivo: float
-    gastos: List[GastoCotizacionResponse] = Field(default_factory=list)
 
 
 class CotizacionItemResponse(ItemCalculationBreakdown):

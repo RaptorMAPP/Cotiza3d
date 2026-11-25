@@ -12,10 +12,7 @@ from backend.schemas.quote import (
     OrderCalculationBreakdown,
     CotizacionCreate,
     CotizacionStatusUpdate,
-    CotizacionResponse,
-    GastoCotizacionCreate,
-    GastoCotizacionResponse,
-    RentabilidadResponse
+    CotizacionResponse
 )
 from backend.services.quote_service import QuoteService
 from backend.services.pdf_generator import PDFQuoteGenerator
@@ -198,85 +195,9 @@ def update_quote_status(
         )
 
 
-# ==================== GASTOS REALES Y RENTABILIDAD ====================
-
-@api_router.get(
-    "/metrics/pipeline",
-    summary="Resumen del flujo/embudo de cotizaciones y métricas de conversión"
-)
-def get_pipeline_metrics(db: Session = Depends(get_db)):
-    return QuoteService.get_pipeline_metrics(db)
-
-
-@api_router.get(
-    "/{quote_id}/rentabilidad",
-    response_model=RentabilidadResponse,
-    summary="Auditoría de rentabilidad real vs costo presupuestado"
-)
-def get_quote_profitability(quote_id: int, db: Session = Depends(get_db)) -> RentabilidadResponse:
-    quote = QuoteService.get_by_id(db, quote_id)
-    if not quote:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Cotización #{quote_id} no encontrada.")
-
-    return RentabilidadResponse(
-        cotizacion_id=quote.id,
-        correlativo=quote.correlativo,
-        cliente_nombre=quote.cliente_nombre,
-        estado=quote.estado,
-        total_cobrado_neto=int(round(quote.total_neto or 0)),
-        total_cobrado_final=int(round(quote.total_final or 0)),
-        costo_teorico_produccion=quote.costo_teorico_produccion,
-        total_gastos_reales=quote.total_gastos_reales,
-        ganancia_real_neta=quote.ganancia_real_neta,
-        margen_real_efectivo=quote.margen_real_efectivo,
-        gastos=[GastoCotizacionResponse.model_validate(g) for g in (quote.gastos or [])]
-    )
-
-
-@api_router.post(
-    "/{quote_id}/gastos",
-    response_model=GastoCotizacionResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Registrar un gasto real post-entrega"
-)
-def add_quote_expense(
-    quote_id: int,
-    payload: GastoCotizacionCreate,
-    db: Session = Depends(get_db)
-) -> GastoCotizacionResponse:
-    try:
-        gasto = QuoteService.add_gasto(
-            db=db,
-            quote_id=quote_id,
-            categoria=payload.categoria,
-            descripcion=payload.descripcion,
-            monto=payload.monto,
-            fecha=payload.fecha
-        )
-        return GastoCotizacionResponse.model_validate(gasto)
-    except ValueError as val_err:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(val_err))
-    except Exception as exc:
-        logger.error("Error al registrar gasto: %s", exc, exc_info=True)
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"No se pudo registrar el gasto: {str(exc)}"
-        )
-
-
-@api_router.delete(
-    "/{quote_id}/gastos/{gasto_id}",
-    summary="Eliminar un gasto real imputado"
-)
-def delete_quote_expense(
-    quote_id: int,
-    gasto_id: int,
-    db: Session = Depends(get_db)
-):
-    deleted = QuoteService.delete_gasto(db, quote_id, gasto_id)
-    if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Gasto no encontrado.")
-    return {"success": True, "message": f"Gasto #{gasto_id} eliminado exitosamente."}
+# Montar submódulo de gastos y rentabilidad
+from backend.routers.expenses_api import expenses_router
+api_router.include_router(expenses_router)
 
 
 @api_router.get(

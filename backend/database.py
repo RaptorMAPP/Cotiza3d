@@ -123,8 +123,20 @@ def init_db() -> None:
                     conn.execute(text(
                         "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS subtotal_hardware_neto FLOAT DEFAULT 0.0;"
                     ))
+                    conn.execute(text(
+                        "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS horas_diseno_cad_reales FLOAT;"
+                    ))
+                    conn.execute(text(
+                        "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS costo_envio_embalaje_real_clp INTEGER;"
+                    ))
+                    conn.execute(text(
+                        "ALTER TABLE cotizacion_items ADD COLUMN IF NOT EXISTS gramos_reales_totales FLOAT;"
+                    ))
+                    conn.execute(text(
+                        "ALTER TABLE cotizacion_items ADD COLUMN IF NOT EXISTS horas_impresion_reales_totales FLOAT;"
+                    ))
                 except Exception as col_exc:
-                    logger.debug("Verificación de columna cotizaciones.subtotal_hardware_neto: %s", col_exc)
+                    logger.debug("Verificación de columnas de cierre real: %s", col_exc)
                 conn.commit()
             elif db_url.startswith("sqlite"):
                 try:
@@ -133,10 +145,23 @@ def init_db() -> None:
                     for col_name, col_type, default_val in new_columns:
                         if col_name not in existing_cols:
                             conn.execute(text(f"ALTER TABLE general_rates ADD COLUMN {col_name} {col_type} DEFAULT {default_val};"))
+                    
                     cursor_cot = conn.execute(text("PRAGMA table_info(cotizaciones);"))
                     existing_cot_cols = {row[1] for row in cursor_cot.fetchall()}
                     if "subtotal_hardware_neto" not in existing_cot_cols and len(existing_cot_cols) > 0:
                         conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN subtotal_hardware_neto FLOAT DEFAULT 0.0;"))
+                    if "horas_diseno_cad_reales" not in existing_cot_cols and len(existing_cot_cols) > 0:
+                        conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN horas_diseno_cad_reales FLOAT;"))
+                    if "costo_envio_embalaje_real_clp" not in existing_cot_cols and len(existing_cot_cols) > 0:
+                        conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN costo_envio_embalaje_real_clp INTEGER;"))
+
+                    cursor_items = conn.execute(text("PRAGMA table_info(cotizacion_items);"))
+                    existing_items_cols = {row[1] for row in cursor_items.fetchall()}
+                    if "gramos_reales_totales" not in existing_items_cols and len(existing_items_cols) > 0:
+                        conn.execute(text("ALTER TABLE cotizacion_items ADD COLUMN gramos_reales_totales FLOAT;"))
+                    if "horas_impresion_reales_totales" not in existing_items_cols and len(existing_items_cols) > 0:
+                        conn.execute(text("ALTER TABLE cotizacion_items ADD COLUMN horas_impresion_reales_totales FLOAT;"))
+
                     conn.commit()
                 except Exception as col_exc:
                     logger.debug("Verificación sqlite: %s", col_exc)

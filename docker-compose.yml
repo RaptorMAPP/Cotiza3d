@@ -8,9 +8,11 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-matriz_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-matriz_secret}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${DB_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - matriz3dlab_net
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-matriz_admin} -d $${POSTGRES_DB:-matriz3dlab_db}"]
       interval: 5s
@@ -28,22 +30,29 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "${APP_PORT:-8000}:${APP_PORT:-8000}"
+      - "${APP_PORT:-8001}:${APP_PORT:-8001}"
     env_file:
       - .env
     environment:
-      - APP_PORT=${APP_PORT:-8000}
+      - APP_PORT=${APP_PORT:-8001}
       - APP_HOST=0.0.0.0
       - DATABASE_URL=postgresql://${POSTGRES_USER:-matriz_admin}:${POSTGRES_PASSWORD:-matriz_secret}@db:5432/${POSTGRES_DB:-matriz3dlab_db}
     volumes:
       - ./logs:/app/logs
       - ./exports:/app/exports
+    networks:
+      - matriz3dlab_net
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:$${APP_PORT:-8000}/health || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:$${APP_PORT:-8001}/health || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 15s
+
+networks:
+  matriz3dlab_net:
+    driver: bridge
+    name: matriz3dlab_network
 
 volumes:
   postgres_data:

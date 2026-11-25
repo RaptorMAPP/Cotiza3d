@@ -4,8 +4,6 @@ Orquesta correlativos secuenciales (COT-YYYY-MM-XXX), creación relacional de pi
 filtros avanzados en historial y exportación a planilla CSV.
 """
 
-import csv
-import io
 from datetime import datetime, timezone
 from typing import List, Optional, Tuple, Dict, Any
 from sqlalchemy.orm import Session, joinedload
@@ -121,12 +119,9 @@ class QuoteService:
         return correlative
 
     @classmethod
-    def create_quote(cls, db: Session, quote_in: CotizacionCreate) -> Cotizacion:
-        """
-        Crea y persiste una cotización formal multi-pieza con sus líneas de detalle (CotizacionItem).
-        """
-        # 1. Obtener cálculo matemático exacto
-        order_calc_in = OrderCalculationInput(
+    def _build_order_calc_input(cls, quote_in: CotizacionCreate) -> OrderCalculationInput:
+        """Construye la estructura de entrada de cálculo desacoplada del esquema de cotización."""
+        return OrderCalculationInput(
             cliente_nombre=quote_in.cliente_nombre,
             cliente_contacto=quote_in.cliente_contacto,
             cliente_email=quote_in.cliente_email,
@@ -141,61 +136,72 @@ class QuoteService:
             hardware_items=[HardwareCalculationInput(**hw.model_dump()) for hw in (quote_in.hardware_items or [])]
         )
 
-        breakdown = cls.calculate_from_input(db, order_calc_in)
-        rates = ParameterService.get_or_create_general_rates(db)
-        service = db.query(ServiceType).filter(ServiceType.name == quote_in.servicio_tipo).first()
-        includes_printing = service.includes_printing if service else True
-        includes_design = service.includes_design if service else False
+    @classmethod
+    def _apply_quote_attributes(
+        cls,
+        cotizacion: Cotizacion,
+        quote_in: CotizacionCreate,
+        breakdown: OrderCalculationBreakdown,
+        rates: GeneralRates,
+        includes_printing: bool,
+        includes_design: bool
+    ) -> None:
+        """Asigna los campos de entrada y resultados analíticos de cálculo a la entidad Cotización."""
+        cotizacion.cliente_nombre = quote_in.cliente_nombre.strip()
+        cotizacion.cliente_contacto = quote_in.cliente_contacto.strip() if quote_in.cliente_contacto else None
+        cotizacion.cliente_email = quote_in.cliente_email.strip() if quote_in.cliente_email else None
+        cotizacion.cliente_ciudad = quote_in.cliente_ciudad.strip() if quote_in.cliente_ciudad else "Buin"
+        cotizacion.servicio_tipo = quote_in.servicio_tipo
+        cotizacion.includes_printing = includes_printing
+        cotizacion.includes_design = includes_design
+        cotizacion.horas_diseno_cad = quote_in.horas_diseno_cad
+        cotizacion.urgencia = quote_in.urgencia
+        cotizacion.recargo_urgencia_percent = breakdown.urgencia_surcharge_percent
+        cotizacion.plazo_entrega_estimado = breakdown.plazo_entrega_estimado
+        cotizacion.metodo_entrega = quote_in.metodo_entrega
+        cotizacion.embalaje_clp = breakdown.embalaje_clp
+        cotizacion.ajuste_manual = breakdown.ajuste_manual
+        cotizacion.aplica_iva = quote_in.aplica_iva
+        if quote_in.estado:
+            cotizacion.estado = quote_in.estado
+        cotizacion.notas = quote_in.notas
 
-        # 2. Generar correlativo secuencial
-        correlative = cls.generate_next_correlative(db)
+        cotizacion.tarifa_hora_maquina = rates.tarifa_hora_maquina
+        cotizacion.tarifa_hora_cad = rates.tarifa_hora_cad
+        cotizacion.margen_produccion_percent = rates.margen_produccion
+        cotizacion.merma_material_percent = rates.merma_material
+        cotizacion.tasa_iva_percent = rates.tasa_iva
+        cotizacion.dias_validez = rates.dias_validez_cotizacion
 
-        # 3. Instanciar Entidad Padre (Cotizacion)
-        cotizacion = Cotizacion(
-            correlativo=correlative,
-            estado=quote_in.estado or "Emitida",
-            cliente_nombre=quote_in.cliente_nombre.strip(),
-            cliente_contacto=quote_in.cliente_contacto.strip() if quote_in.cliente_contacto else None,
-            cliente_email=quote_in.cliente_email.strip() if quote_in.cliente_email else None,
-            cliente_ciudad=quote_in.cliente_ciudad.strip() if quote_in.cliente_ciudad else "Buin",
-            servicio_tipo=quote_in.servicio_tipo,
-            includes_printing=includes_printing,
-            includes_design=includes_design,
-            horas_diseno_cad=quote_in.horas_diseno_cad,
-            urgencia=quote_in.urgencia,
-            recargo_urgencia_percent=breakdown.urgencia_surcharge_percent,
-            plazo_entrega_estimado=breakdown.plazo_entrega_estimado,
-            metodo_entrega=quote_in.metodo_entrega,
-            embalaje_clp=breakdown.embalaje_clp,
-            ajuste_manual=breakdown.ajuste_manual,
-            aplica_iva=quote_in.aplica_iva,
-            notas=quote_in.notas,
-            tarifa_hora_maquina=rates.tarifa_hora_maquina,
-            tarifa_hora_cad=rates.tarifa_hora_cad,
-            margen_produccion_percent=rates.margen_produccion,
-            merma_material_percent=rates.merma_material,
-            tasa_iva_percent=rates.tasa_iva,
-            dias_validez=rates.dias_validez_cotizacion,
-            total_piezas_unidades=breakdown.total_piezas_unidades,
-            peso_total_gramos=breakdown.peso_total_gramos,
-            tiempo_total_horas=breakdown.tiempo_total_horas,
-            subtotal_piezas_neto=breakdown.subtotal_piezas_neto,
-            subtotal_cad_neto=breakdown.subtotal_cad_neto,
-            subtotal_hardware_neto=breakdown.subtotal_hardware_neto,
-            subtotal_operacional=breakdown.subtotal_operacional,
-            recargo_urgencia_clp=breakdown.recargo_urgencia_clp,
-            total_neto=breakdown.total_neto,
-            iva_clp=breakdown.iva_clp,
-            total_final=breakdown.total_final
-        )
+        cotizacion.total_piezas_unidades = breakdown.total_piezas_unidades
+        cotizacion.peso_total_gramos = breakdown.peso_total_gramos
+        cotizacion.tiempo_total_horas = breakdown.tiempo_total_horas
+        cotizacion.subtotal_piezas_neto = breakdown.subtotal_piezas_neto
+        cotizacion.subtotal_cad_neto = breakdown.subtotal_cad_neto
+        cotizacion.subtotal_hardware_neto = breakdown.subtotal_hardware_neto
+        cotizacion.subtotal_operacional = breakdown.subtotal_operacional
+        cotizacion.recargo_urgencia_clp = breakdown.recargo_urgencia_clp
+        cotizacion.total_neto = breakdown.total_neto
+        cotizacion.iva_clp = breakdown.iva_clp
+        cotizacion.total_final = breakdown.total_final
 
-        db.add(cotizacion)
-        db.flush()  # Obtener cotizacion.id
+    @classmethod
+    def _sync_quote_items(
+        cls,
+        db: Session,
+        cotizacion_id: int,
+        breakdown: OrderCalculationBreakdown,
+        clear_existing: bool = False
+    ) -> None:
+        """Sincroniza las entidades hijas de piezas 3D y componentes de ferretería en la base de datos."""
+        if clear_existing:
+            db.query(CotizacionItem).filter(CotizacionItem.cotizacion_id == cotizacion_id).delete()
+            db.query(CotizacionHardware).filter(CotizacionHardware.cotizacion_id == cotizacion_id).delete()
+            db.flush()
 
-        # 4. Instanciar Entidades Hijas de Piezas 3D (CotizacionItem)
         for it_b in breakdown.items:
-            item_entity = CotizacionItem(
-                cotizacion_id=cotizacion.id,
+            db.add(CotizacionItem(
+                cotizacion_id=cotizacion_id,
                 nombre_pieza=it_b.nombre_pieza,
                 material=it_b.material,
                 material_cost_per_kg=it_b.material_cost_per_kg,
@@ -214,22 +220,46 @@ class QuoteService:
                 precio_impresion_neto_total=it_b.precio_impresion_neto_total,
                 costo_post_proceso_total=it_b.costo_post_proceso_total,
                 subtotal_pieza_neto=it_b.subtotal_pieza_neto
-            )
-            db.add(item_entity)
+            ))
 
-        # 5. Instanciar Entidades Hijas de Hardware e Insumos (CotizacionHardware)
         for hw_b in breakdown.hardware_items:
-            hw_entity = CotizacionHardware(
-                cotizacion_id=cotizacion.id,
+            db.add(CotizacionHardware(
+                cotizacion_id=cotizacion_id,
                 nombre_insumo=hw_b.nombre_insumo,
                 cantidad=hw_b.cantidad,
                 costo_unitario_clp=hw_b.costo_unitario_clp,
                 aplicar_margen=hw_b.aplicar_margen,
                 precio_unitario_venta_clp=hw_b.precio_unitario_venta_clp,
                 subtotal_neto_clp=hw_b.subtotal_neto_clp
-            )
-            db.add(hw_entity)
+            ))
 
+    @classmethod
+    def create_quote(cls, db: Session, quote_in: CotizacionCreate) -> Cotizacion:
+        """Crea y persiste una cotización formal multi-pieza con sus líneas de detalle."""
+        order_calc_in = cls._build_order_calc_input(quote_in)
+        breakdown = cls.calculate_from_input(db, order_calc_in)
+        rates = ParameterService.get_or_create_general_rates(db)
+        service = db.query(ServiceType).filter(ServiceType.name == quote_in.servicio_tipo).first()
+        includes_printing = service.includes_printing if service else True
+        includes_design = service.includes_design if service else False
+
+        cotizacion = Cotizacion(
+            correlativo=cls.generate_next_correlative(db),
+            estado=quote_in.estado or "Emitida"
+        )
+        cls._apply_quote_attributes(
+            cotizacion=cotizacion,
+            quote_in=quote_in,
+            breakdown=breakdown,
+            rates=rates,
+            includes_printing=includes_printing,
+            includes_design=includes_design
+        )
+
+        db.add(cotizacion)
+        db.flush()
+
+        cls._sync_quote_items(db, cotizacion.id, breakdown, clear_existing=False)
         db.commit()
         db.refresh(cotizacion)
 
@@ -270,6 +300,20 @@ class QuoteService:
                 joinedload(Cotizacion.gastos)
             )
             .filter(Cotizacion.correlativo == correlative)
+            .first()
+        )
+
+    @classmethod
+    def get_latest(cls, db: Session) -> Optional[Cotizacion]:
+        """Obtiene la cotización más reciente por ID decreciente con carga ansiosa de relaciones."""
+        return (
+            db.query(Cotizacion)
+            .options(
+                joinedload(Cotizacion.items),
+                joinedload(Cotizacion.hardware_items),
+                joinedload(Cotizacion.gastos)
+            )
+            .order_by(Cotizacion.id.desc())
             .first()
         )
 
@@ -331,110 +375,27 @@ class QuoteService:
         if not cotizacion:
             raise ValueError(f"Cotización #{quote_id} no encontrada para actualización.")
 
-        order_calc_in = OrderCalculationInput(
-            cliente_nombre=quote_in.cliente_nombre,
-            cliente_contacto=quote_in.cliente_contacto,
-            cliente_email=quote_in.cliente_email,
-            cliente_ciudad=quote_in.cliente_ciudad,
-            servicio_tipo=quote_in.servicio_tipo,
-            horas_diseno_cad=quote_in.horas_diseno_cad,
-            urgencia=quote_in.urgencia,
-            metodo_entrega=quote_in.metodo_entrega,
-            ajuste_manual=quote_in.ajuste_manual,
-            aplica_iva=quote_in.aplica_iva,
-            items=[ItemCalculationInput(**it.model_dump()) for it in quote_in.items],
-            hardware_items=[HardwareCalculationInput(**hw.model_dump()) for hw in (quote_in.hardware_items or [])]
-        )
-
+        order_calc_in = cls._build_order_calc_input(quote_in)
         breakdown = cls.calculate_from_input(db, order_calc_in)
         rates = ParameterService.get_or_create_general_rates(db)
         service = db.query(ServiceType).filter(ServiceType.name == quote_in.servicio_tipo).first()
         includes_printing = service.includes_printing if service else True
         includes_design = service.includes_design if service else False
 
-        # Actualizar datos cabecera preservando el correlativo original
-        cotizacion.cliente_nombre = quote_in.cliente_nombre.strip()
-        cotizacion.cliente_contacto = quote_in.cliente_contacto.strip() if quote_in.cliente_contacto else None
-        cotizacion.cliente_email = quote_in.cliente_email.strip() if quote_in.cliente_email else None
-        cotizacion.cliente_ciudad = quote_in.cliente_ciudad.strip() if quote_in.cliente_ciudad else "Buin"
-        cotizacion.servicio_tipo = quote_in.servicio_tipo
-        cotizacion.includes_printing = includes_printing
-        cotizacion.includes_design = includes_design
-        cotizacion.horas_diseno_cad = quote_in.horas_diseno_cad
-        cotizacion.urgencia = quote_in.urgencia
-        cotizacion.recargo_urgencia_percent = breakdown.urgencia_surcharge_percent
-        cotizacion.plazo_entrega_estimado = breakdown.plazo_entrega_estimado
-        cotizacion.metodo_entrega = quote_in.metodo_entrega
-        cotizacion.embalaje_clp = breakdown.embalaje_clp
-        cotizacion.ajuste_manual = breakdown.ajuste_manual
-        cotizacion.aplica_iva = quote_in.aplica_iva
-        if quote_in.estado:
-            cotizacion.estado = quote_in.estado
-        cotizacion.notas = quote_in.notas
-
-        cotizacion.tarifa_hora_maquina = rates.tarifa_hora_maquina
-        cotizacion.tarifa_hora_cad = rates.tarifa_hora_cad
-        cotizacion.margen_produccion_percent = rates.margen_produccion
-        cotizacion.merma_material_percent = rates.merma_material
-        cotizacion.tasa_iva_percent = rates.tasa_iva
-        cotizacion.dias_validez = rates.dias_validez_cotizacion
-
-        cotizacion.total_piezas_unidades = breakdown.total_piezas_unidades
-        cotizacion.peso_total_gramos = breakdown.peso_total_gramos
-        cotizacion.tiempo_total_horas = breakdown.tiempo_total_horas
-        cotizacion.subtotal_piezas_neto = breakdown.subtotal_piezas_neto
-        cotizacion.subtotal_cad_neto = breakdown.subtotal_cad_neto
-        cotizacion.subtotal_hardware_neto = breakdown.subtotal_hardware_neto
-        cotizacion.subtotal_operacional = breakdown.subtotal_operacional
-        cotizacion.recargo_urgencia_clp = breakdown.recargo_urgencia_clp
-        cotizacion.total_neto = breakdown.total_neto
-        cotizacion.iva_clp = breakdown.iva_clp
-        cotizacion.total_final = breakdown.total_final
+        cls._apply_quote_attributes(
+            cotizacion=cotizacion,
+            quote_in=quote_in,
+            breakdown=breakdown,
+            rates=rates,
+            includes_printing=includes_printing,
+            includes_design=includes_design
+        )
         cotizacion.updated_at = datetime.now(timezone.utc)
 
-        # Eliminar ítems y hardware existentes y recrear
-        db.query(CotizacionItem).filter(CotizacionItem.cotizacion_id == cotizacion.id).delete()
-        db.query(CotizacionHardware).filter(CotizacionHardware.cotizacion_id == cotizacion.id).delete()
-        db.flush()
-
-        for it_b in breakdown.items:
-            item_entity = CotizacionItem(
-                cotizacion_id=cotizacion.id,
-                nombre_pieza=it_b.nombre_pieza,
-                material=it_b.material,
-                material_cost_per_kg=it_b.material_cost_per_kg,
-                material_difficulty_factor=it_b.material_difficulty_factor,
-                gramos_por_pieza=it_b.gramos_por_pieza,
-                horas_impresion_por_pieza=it_b.horas_impresion_por_pieza,
-                cantidad=it_b.cantidad,
-                post_proceso=it_b.post_proceso,
-                tarifa_post_proceso=it_b.tarifa_post_proceso,
-                costo_material_unitario=it_b.costo_material_unitario,
-                costo_maquina_unitario=it_b.costo_maquina_unitario,
-                costo_produccion_unitario=it_b.costo_produccion_unitario,
-                precio_impresion_unitario_base=it_b.precio_impresion_unitario_base,
-                descuento_porcentaje=it_b.descuento_porcentaje,
-                descuento_monto=it_b.descuento_monto,
-                precio_impresion_neto_total=it_b.precio_impresion_neto_total,
-                costo_post_proceso_total=it_b.costo_post_proceso_total,
-                subtotal_pieza_neto=it_b.subtotal_pieza_neto
-            )
-            db.add(item_entity)
-
-        for hw_b in breakdown.hardware_items:
-            hw_entity = CotizacionHardware(
-                cotizacion_id=cotizacion.id,
-                nombre_insumo=hw_b.nombre_insumo,
-                cantidad=hw_b.cantidad,
-                costo_unitario_clp=hw_b.costo_unitario_clp,
-                aplicar_margen=hw_b.aplicar_margen,
-                precio_unitario_venta_clp=hw_b.precio_unitario_venta_clp,
-                subtotal_neto_clp=hw_b.subtotal_neto_clp
-            )
-            db.add(hw_entity)
-
+        cls._sync_quote_items(db, cotizacion.id, breakdown, clear_existing=True)
         db.commit()
         db.refresh(cotizacion)
+
         logger.info("Cotización %s actualizada exitosamente.", cotizacion.correlativo)
         return cotizacion
 
@@ -476,31 +437,8 @@ class QuoteService:
     @classmethod
     def get_pipeline_metrics(cls, db: Session) -> Dict[str, Any]:
         """Calcula el resumen del embudo/flujo de cotizaciones agrupadas por estado."""
-        all_quotes = db.query(Cotizacion).all()
-        statuses = ["Borrador", "Emitida", "Aprobada", "Rechazada", "Entregada"]
-        metrics = {st: {"count": 0, "total": 0} for st in statuses}
-        total_monto_general = 0
-        total_cotizaciones = len(all_quotes)
-
-        for q in all_quotes:
-            st = q.estado if q.estado in metrics else "Emitida"
-            monto = int(round(q.total_final or 0))
-            metrics[st]["count"] += 1
-            metrics[st]["total"] += monto
-            total_monto_general += monto
-
-        aprobadas_entregadas = metrics["Aprobada"]["count"] + metrics["Entregada"]["count"]
-        emitidas = metrics["Emitida"]["count"]
-        base_decision = emitidas + aprobadas_entregadas + metrics["Rechazada"]["count"]
-        tasa_conversion = round((aprobadas_entregadas / base_decision * 100), 1) if base_decision > 0 else 0.0
-
-        return {
-            "statuses": metrics,
-            "total_cotizaciones": total_cotizaciones,
-            "total_monto_general": total_monto_general,
-            "aprobadas_entregadas": aprobadas_entregadas,
-            "tasa_conversion": tasa_conversion
-        }
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.get_pipeline_metrics(db)
 
     @classmethod
     def add_gasto(
@@ -516,33 +454,14 @@ class QuoteService:
         cotizacion = cls.get_by_id(db, quote_id)
         if not cotizacion:
             raise ValueError(f"Cotización #{quote_id} no encontrada.")
-
-        gasto = GastoCotizacion(
-            cotizacion_id=quote_id,
-            categoria=categoria.strip() if categoria else "Otros",
-            descripcion=descripcion.strip(),
-            monto=int(monto),
-            fecha=fecha or datetime.now(timezone.utc)
-        )
-        db.add(gasto)
-        db.commit()
-        db.refresh(gasto)
-        logger.info("Gasto registrado en cotización %s: %s - $%d CLP", cotizacion.correlativo, gasto.descripcion, gasto.monto)
-        return gasto
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.add_gasto(db, cotizacion, categoria, descripcion, monto, fecha)
 
     @classmethod
     def delete_gasto(cls, db: Session, quote_id: int, gasto_id: int) -> bool:
         """Elimina un gasto registrado."""
-        gasto = db.query(GastoCotizacion).filter(
-            GastoCotizacion.id == gasto_id,
-            GastoCotizacion.cotizacion_id == quote_id
-        ).first()
-        if gasto:
-            db.delete(gasto)
-            db.commit()
-            logger.info("Gasto #%d eliminado de cotización #%d.", gasto_id, quote_id)
-            return True
-        return False
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.delete_gasto(db, quote_id, gasto_id)
 
     @classmethod
     def export_csv(
@@ -554,73 +473,7 @@ class QuoteService:
         date_to: Optional[str] = None
     ) -> str:
         """Exporta el historial de cotizaciones multi-pieza a CSV delimitado por punto y coma."""
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
         quotes = cls.list_quotes(db, search=search, status=status, date_from=date_from, date_to=date_to, skip=0, limit=2000)
+        return QuoteAnalyticsService.export_csv(quotes)
 
-        output = io.StringIO()
-        writer = csv.writer(output, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-
-        # Encabezados en español compatibles con Excel
-        writer.writerow([
-            "Folio Cotización",
-            "Fecha Emisión",
-            "Estado",
-            "Cliente",
-            "Contacto (IG/WhatsApp)",
-            "Correo",
-            "Ciudad",
-            "Tipo Servicio",
-            "N° Piezas Distintas",
-            "Total Unidades",
-            "N° Insumos Hardware",
-            "Peso Total (g)",
-            "Tiempo Impresión Total (h)",
-            "Horas CAD",
-            "Resumen de Piezas",
-            "Subtotal Piezas ($)",
-            "Subtotal Hardware ($)",
-            "Subtotal CAD ($)",
-            "Recargo Urgencia ($)",
-            "Embalaje / Despacho ($)",
-            "Ajuste Manual ($)",
-            "Subtotal Neto ($)",
-            "IVA ($)",
-            "Total Final CLP ($)",
-            "Modalidad IVA",
-            "Plazo Estimado"
-        ])
-
-        for q in quotes:
-            piezas_str = " | ".join(
-                [f"{it.nombre_pieza} ({it.cantidad}x {it.material})" for it in q.items]
-            ) if q.items else "Sin piezas"
-
-            writer.writerow([
-                q.correlativo,
-                q.created_at.strftime("%Y-%m-%d %H:%M"),
-                q.estado,
-                q.cliente_nombre,
-                q.cliente_contacto or "",
-                q.cliente_email or "",
-                q.cliente_ciudad or "",
-                q.servicio_tipo,
-                len(q.items),
-                q.total_piezas_unidades,
-                len(q.hardware_items or []),
-                f"{q.peso_total_gramos:.1f}",
-                f"{q.tiempo_total_horas:.1f}",
-                f"{q.horas_diseno_cad:.1f}",
-                piezas_str,
-                int(round(q.subtotal_piezas_neto)),
-                int(round(getattr(q, "subtotal_hardware_neto", 0.0) or 0.0)),
-                int(round(q.subtotal_cad_neto)),
-                int(round(q.recargo_urgencia_clp)),
-                int(round(q.embalaje_clp)),
-                int(round(q.ajuste_manual)),
-                int(round(q.total_neto)),
-                int(round(q.iva_clp)),
-                int(round(q.total_final)),
-                q.aplica_iva,
-                q.plazo_entrega_estimado
-            ])
-
-        return output.getvalue()
