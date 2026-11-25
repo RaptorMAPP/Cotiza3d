@@ -28,8 +28,8 @@ def _parse_hardware_json(raw_json: Optional[str]) -> List[HardwareCalculationInp
             continue
         items.append(HardwareCalculationInput(
             nombre_insumo=desc,
-            cantidad=max(1, int(h.get("cantidad") or 1)),
-            costo_unitario_clp=max(0, int(round(float(h.get("costo_unitario_clp") or 0)))),
+            cantidad=h.get("cantidad") or 1,
+            costo_unitario_clp=h.get("costo_unitario_clp") or 0.0,
             aplicar_margen=bool(h.get("aplicar_margen", True))
         ))
     return items
@@ -50,13 +50,13 @@ def _parse_hardware_multilist(form_multi: Any) -> List[HardwareCalculationInput]
         desc = nombres[i].strip() if i < len(nombres) else ""
         if not desc:
             continue
-        cant = int(cantidades[i]) if i < len(cantidades) and cantidades[i] else 1
-        cost = int(float(costos[i])) if i < len(costos) and costos[i] else 0
+        cant = cantidades[i] if i < len(cantidades) and cantidades[i] else 1
+        cost = costos[i] if i < len(costos) and costos[i] else 0.0
         mrg = (margenes[i].lower() in ("true", "1", "on", "yes")) if i < len(margenes) else True
         items.append(HardwareCalculationInput(
             nombre_insumo=desc,
-            cantidad=max(1, cant),
-            costo_unitario_clp=max(0, cost),
+            cantidad=cant,
+            costo_unitario_clp=cost,
             aplicar_margen=mrg
         ))
     return items
@@ -91,9 +91,9 @@ def _parse_items_json(raw_json: Optional[str]) -> List[ItemCalculationInput]:
         items.append(ItemCalculationInput(
             nombre_pieza=str(p.get("nombre_pieza") or "Pieza"),
             material=str(p.get("material") or "PLA+"),
-            gramos_por_pieza=float(p.get("gramos_por_pieza") or 0.0),
-            horas_impresion_por_pieza=float(p.get("horas_impresion_por_pieza") or 0.0),
-            cantidad=int(p.get("cantidad") or 1),
+            gramos_por_pieza=p.get("gramos_por_pieza") if p.get("gramos_por_pieza") is not None else 0.0,
+            horas_impresion_por_pieza=p.get("horas_impresion_por_pieza") if p.get("horas_impresion_por_pieza") is not None else 0.0,
+            cantidad=p.get("cantidad") if p.get("cantidad") is not None else 1,
             post_proceso=str(p.get("post_proceso") or "Ninguno")
         ))
     return items
@@ -116,9 +116,9 @@ def _parse_items_multilist(form_multi: Any) -> List[ItemCalculationInput]:
         items.append(ItemCalculationInput(
             nombre_pieza=nombres[i] if i < len(nombres) and nombres[i] else f"Pieza {i+1}",
             material=materiales[i] if i < len(materiales) else "PLA+",
-            gramos_por_pieza=float(gramos[i]) if i < len(gramos) and gramos[i] else 0.0,
-            horas_impresion_por_pieza=float(horas[i]) if i < len(horas) and horas[i] else 0.0,
-            cantidad=int(cantidades[i]) if i < len(cantidades) and cantidades[i] else 1,
+            gramos_por_pieza=gramos[i] if i < len(gramos) and gramos[i] else 0.0,
+            horas_impresion_por_pieza=horas[i] if i < len(horas) and horas[i] else 0.0,
+            cantidad=cantidades[i] if i < len(cantidades) and cantidades[i] else 1,
             post_proceso=posts[i] if i < len(posts) else "Ninguno"
         ))
     return items
@@ -128,18 +128,9 @@ def _parse_items_fallback(form_dict: Dict[str, Any]) -> List[ItemCalculationInpu
     """Fallback para formularios antiguos con campos individuales de una sola pieza."""
     nombre = form_dict.get("part_description") or form_dict.get("nombre_pieza") or "Prototipo 3D"
     material = form_dict.get("material_name") or form_dict.get("material") or "PLA+"
-    try:
-        gramos = float(form_dict.get("grams_per_piece") or form_dict.get("gramos_por_pieza") or 50.0)
-    except (ValueError, TypeError):
-        gramos = 50.0
-    try:
-        horas = float(form_dict.get("print_hours_per_piece") or form_dict.get("horas_impresion_por_pieza") or 2.5)
-    except (ValueError, TypeError):
-        horas = 2.5
-    try:
-        cantidad = int(form_dict.get("quantity") or form_dict.get("cantidad") or 1)
-    except (ValueError, TypeError):
-        cantidad = 1
+    gramos = form_dict.get("grams_per_piece") or form_dict.get("gramos_por_pieza") or 50.0
+    horas = form_dict.get("print_hours_per_piece") or form_dict.get("horas_impresion_por_pieza") or 2.5
+    cantidad = form_dict.get("quantity") or form_dict.get("cantidad") or 1
     post = form_dict.get("post_process_name") or form_dict.get("post_proceso") or "Ninguno"
 
     return [ItemCalculationInput(

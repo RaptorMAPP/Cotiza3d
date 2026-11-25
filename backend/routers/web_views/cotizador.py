@@ -184,10 +184,19 @@ async def partial_calculate(
     form_dict = dict(form)
 
     servicio_tipo = str(form_dict.get("servicio_tipo") or form_dict.get("service_type_name") or "Solo impresión 3D")
-    horas_cad = float(form_dict.get("horas_diseno_cad") or form_dict.get("cad_design_hours") or 0.0)
+    try:
+        horas_cad = float(str(form_dict.get("horas_diseno_cad") or form_dict.get("cad_design_hours") or "0").replace(",", "."))
+    except (ValueError, TypeError):
+        horas_cad = 0.0
+
     urgencia = str(form_dict.get("urgencia") or form_dict.get("urgency_name") or "Normal")
     metodo_entrega = str(form_dict.get("metodo_entrega") or form_dict.get("delivery_method_name") or "Retiro en taller (Buin)")
-    ajuste_manual = float(form_dict.get("ajuste_manual") or form_dict.get("manual_adjustment") or 0.0)
+
+    try:
+        ajuste_manual = float(str(form_dict.get("ajuste_manual") or form_dict.get("manual_adjustment") or "0").replace(",", "."))
+    except (ValueError, TypeError):
+        ajuste_manual = 0.0
+
     aplica_iva = str(form_dict.get("aplica_iva") or form_dict.get("iva_option") or "Sin IVA")
 
     items = parse_items_from_form_data(form_dict, form)
@@ -238,21 +247,21 @@ async def save_quote_form(
 
     servicio_tipo = str(form_dict.get("servicio_tipo") or form_dict.get("service_type_name") or "Solo impresión 3D")
     try:
-        horas_cad = float(form_dict.get("horas_diseno_cad") or form_dict.get("cad_design_hours") or 0.0)
-    except ValueError:
+        horas_cad = float(str(form_dict.get("horas_diseno_cad") or form_dict.get("cad_design_hours") or "0").replace(",", "."))
+    except (ValueError, TypeError):
         horas_cad = 0.0
 
     urgencia = str(form_dict.get("urgencia") or form_dict.get("urgency_name") or "Normal")
     metodo_entrega = str(form_dict.get("metodo_entrega") or form_dict.get("delivery_method_name") or "Retiro en taller (Buin)")
 
     try:
-        ajuste_manual = float(form_dict.get("ajuste_manual") or form_dict.get("manual_adjustment") or 0.0)
-    except ValueError:
+        ajuste_manual = float(str(form_dict.get("ajuste_manual") or form_dict.get("manual_adjustment") or "0").replace(",", "."))
+    except (ValueError, TypeError):
         ajuste_manual = 0.0
 
     aplica_iva = str(form_dict.get("aplica_iva") or form_dict.get("iva_option") or "Sin IVA")
     action = str(form_dict.get("action") or "emitir")
-    estado = "Borrador" if action == "borrador" else "Emitida"
+    estado = "Borrador" if action in ("borrador", "previsualizar") else "Emitida"
     notas = str(form_dict.get("notas") or "").strip() or None
 
     items = parse_items_from_form_data(form_dict, form)
@@ -282,14 +291,15 @@ async def save_quote_form(
 
     if cotizacion_id:
         updated = QuoteService.update_quote(db, cotizacion_id, quote_in)
+        preview_param = "&preview=1" if action == "previsualizar" else ""
         return RedirectResponse(
-            url=f"/cotizacion/{updated.id}?success=1&updated=1",
+            url=f"/cotizacion/{updated.id}?success=1&updated=1{preview_param}",
             status_code=status.HTTP_303_SEE_OTHER
         )
 
     created = QuoteService.create_quote(db, quote_in)
-
+    preview_param = "&preview=1" if action == "previsualizar" else ""
     return RedirectResponse(
-        url=f"/cotizacion/{created.id}?success=1",
+        url=f"/cotizacion/{created.id}?success=1{preview_param}",
         status_code=status.HTTP_303_SEE_OTHER
     )

@@ -37,9 +37,9 @@
   </div>
 
   <!-- Formulario Principal Multi-Pieza de Cotización -->
-  <form id="quote-form" method="POST" action="/cotizaciones/guardar" class="space-y-6" hx-post="/partials/calculate"
-    hx-trigger="input delay:200ms from:input, change from:select, recalculate from:body" hx-target="#summary-card"
-    hx-swap="outerHTML">
+  <form id="quote-form" method="POST" action="/cotizaciones/guardar" enctype="multipart/form-data" class="space-y-6"
+    hx-post="/partials/calculate" hx-trigger="input delay:200ms from:input, change from:select, recalculate from:body"
+    hx-target="#summary-card" hx-swap="outerHTML">
 
     <!-- Campos ocultos de serialización y control -->
     <input type="hidden" id="items_json" name="items_json" value="{{ initial_items_json }}">
@@ -129,10 +129,10 @@
           </div>
 
           <!-- Dropzone con Rejilla Milimétrica de Trazado y Miras Técnicas -->
-          <div id="dropzone-3d" class="dropzone-technical p-6 text-center transition-all group"
-            onclick="document.getElementById('file-input-3d').click()">
-            <input type="file" id="file-input-3d" multiple accept=".stl,.3mf,.step,.stp,.obj" class="hidden"
-              onchange="handleFileSelect(event)">
+          <div id="dropzone-3d" class="dropzone-technical p-6 text-center transition-all group cursor-pointer"
+            onclick="const fi = document.getElementById('file-input-3d'); if (fi) fi.click();">
+            <input type="file" id="file-input-3d" name="archivos_3d" multiple accept=".stl,.3mf,.step,.stp,.obj"
+              class="hidden" onchange="handleFileSelect(event)">
 
             <div class="flex flex-col items-center justify-center space-y-2 relative z-10">
               <div
@@ -200,7 +200,7 @@
             </div>
 
             <!-- Botón Agregar Pieza Manual -->
-            <button type="button" id="btn-add-part" onclick="addNewPartRow()"
+            <button type="button" id="btn-add-part" data-action="add-part" onclick="addNewPartRow()"
               class="btn-secondary text-xs font-mono font-bold cursor-pointer">
               <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -259,7 +259,7 @@
             </div>
 
             <!-- Botón Agregar Hardware -->
-            <button type="button" id="btn-add-hardware" onclick="addNewHardwareRow()"
+            <button type="button" id="btn-add-hardware" data-action="add-hardware" onclick="addNewHardwareRow()"
               class="btn-secondary text-xs font-mono font-bold cursor-pointer">
               <svg class="w-3.5 h-3.5 text-[var(--warn)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -326,7 +326,7 @@
                   ($6.000/h)</label>
                 <span class="text-[10px] text-[var(--muted)]">Horas</span>
               </div>
-              <input type="number" id="horas_diseno_cad" name="horas_diseno_cad" step="0.5" min="0"
+              <input type="number" id="horas_diseno_cad" name="horas_diseno_cad" step="any" min="0"
                 value="{{ data.horas_diseno_cad }}"
                 class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
             </div>
@@ -367,8 +367,8 @@
                 <label for="ajuste_manual"
                   class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Ajuste (+/-
                   CLP)</label>
-                <input type="number" id="ajuste_manual" name="ajuste_manual" step="0"
-                  value="{{ data.ajuste_manual|int }}"
+                <input type="number" id="ajuste_manual" name="ajuste_manual" step="any"
+                  value="{{ data.ajuste_manual }}"
                   class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
               </div>
 
@@ -403,16 +403,28 @@
         <!-- Botones de Acción de Taller -->
         <div class="panel space-y-2 font-mono">
 
-          <button type="submit" name="action" value="emitir"
+          <button type="submit" name="action" value="emitir" id="btn-submit-emitir" data-action="emitir"
             class="w-full primary btn-primary px-4 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
             </svg>
-            <span>{% if is_editing %}ACTUALIZAR_EXPEDIENTE_ORDEN{% else %}EMITIR_ORDEN_COTIZACIÓN{% endif %}</span>
+            <span>{% if is_editing %}ACTUALIZAR_EXPEDIENTE_ORDEN{% else %}GUARDAR_Y_EMITIR_ORDEN{% endif %}</span>
           </button>
 
-          <button type="submit" name="action" value="borrador"
+          <button type="submit" name="action" value="previsualizar" id="btn-submit-previsualizar"
+            data-action="previsualizar"
+            class="w-full secondary btn-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            <span>PREVISUALIZAR_COTIZACIÓN</span>
+          </button>
+
+          <button type="submit" name="action" value="borrador" id="btn-submit-borrador" data-action="borrador"
             class="w-full secondary btn-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer">
             <svg class="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -444,40 +456,40 @@
 <script>
   window.CATALOG_MATERIALS = [
     {% for m in materials %}
-  { name: "{{ m.name }}", cost: { { m.cost_per_kg } }, difficulty: { { m.difficulty_factor } } },
-  {% endfor %}
+    { name: {{ m.name | tojson | safe }}, cost: {{ (m.cost_per_kg or 0) | tojson | safe }}, difficulty: {{ (m.difficulty_factor or 1.0) | tojson | safe }} },
+    {% endfor %}
   ];
 
   window.CATALOG_POST_PROCS = [
     {% for p in post_procs %}
-  { name: "{{ p.name }}", cost: { { p.cost_per_piece } } },
-  {% endfor %}
+    { name: {{ p.name | tojson | safe }}, cost: {{ (p.cost_per_piece or 0) | tojson | safe }} },
+    {% endfor %}
   ];
 
   window.CATALOG_SERVICES = {
     {% for s in services %}
-  "{{ s.name }}": { includes_printing: { { 'true' if s.includes_printing else 'false' } }, includes_design: { { 'true' if s.includes_design else 'false' } } },
-  {% endfor %}
+    {{ s.name | tojson | safe }}: { includes_printing: {{ (s.includes_printing | default(true)) | tojson | safe }}, includes_design: {{ (s.includes_design | default(false)) | tojson | safe }} },
+    {% endfor %}
   };
 
   window.CATALOG_URGENCIES = {
     {% for u in urgencies %}
-  "{{ u.name }}": { surcharge_percent: { { u.surcharge_percent } }, estimated_turnaround: "{{ u.estimated_turnaround }}" },
-  {% endfor %}
+    {{ u.name | tojson | safe }}: { surcharge_percent: {{ (u.surcharge_percent or 0) | tojson | safe }}, estimated_turnaround: {{ (u.estimated_turnaround or '3 a 5 días hábiles') | tojson | safe }} },
+    {% endfor %}
   };
 
   window.CATALOG_DELIVERIES = {
     {% for d in deliveries %}
-  "{{ d.name }}": { packaging_cost: { { d.packaging_cost } } },
-  {% endfor %}
+    {{ d.name | tojson | safe }}: { packaging_cost: {{ (d.packaging_cost or 0) | tojson | safe }} },
+    {% endfor %}
   };
 
   window.GENERAL_RATES = {
-    tarifa_hora_maquina: {{ rates.tarifa_hora_maquina }},
-  tarifa_hora_cad: { { rates.tarifa_hora_cad } },
-  margen_produccion: { { rates.margen_produccion } },
-  merma_material: { { rates.merma_material } },
-  tasa_iva: { { rates.tasa_iva } }
+    tarifa_hora_maquina: {{ (rates.tarifa_hora_maquina or 1000) | tojson | safe }},
+    tarifa_hora_cad: {{ (rates.tarifa_hora_cad or 6000) | tojson | safe }},
+    margen_produccion: {{ (rates.margen_produccion or 30) | tojson | safe }},
+    merma_material: {{ (rates.merma_material or 10) | tojson | safe }},
+    tasa_iva: {{ (rates.tasa_iva or 19) | tojson | safe }}
   };
 
   // Especificaciones técnicas de materiales de fabricación aditiva
@@ -490,10 +502,25 @@
     "No estoy seguro (asesoría)": { density: "Estándar", nozzle: "Variable", bed: "Variable", highlight: "Evaluación por ingeniero de taller según requerimientos" }
   };
 
+  // Helper de parseo numérico tolerante a comas/puntos y valores vacíos
+  function parseSafeFloat(val, defaultVal = 0.0) {
+    if (val === undefined || val === null || val === '') return defaultVal;
+    const normalized = String(val).trim().replace(',', '.');
+    const num = parseFloat(normalized);
+    return isNaN(num) ? defaultVal : num;
+  }
+
+  function parseSafeInt(val, defaultVal = 1) {
+    if (val === undefined || val === null || val === '') return defaultVal;
+    const normalized = String(val).trim().replace(',', '.');
+    const num = parseInt(normalized, 10);
+    return isNaN(num) ? defaultVal : num;
+  }
+
   // Estado reactivo local de las piezas y hardware
-  const PRODUCTION_MARGIN_PERCENT = {{ rates.margen_produccion }};
-  let partsState = {{ initial_items_json | safe }};
-  let hardwareState = {{ initial_hardware_json | safe }};
+  const PRODUCTION_MARGIN_PERCENT = {{ (rates.margen_produccion or 30) | tojson | safe }};
+  let partsState = {{ (initial_items or []) | tojson | safe }};
+  let hardwareState = {{ (initial_hardware or []) | tojson | safe }};
 
   function getMaterialSpec(matName) {
     return MATERIAL_SPECS[matName] || { density: "1.25 g/cm³", nozzle: "220°C", bed: "60°C", highlight: "Fabricación aditiva FDM" };
@@ -533,8 +560,8 @@
             </span>
           </div>
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <button type="button" data-action="remove-part" data-index="${index}" onclick="removePartRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0">
+              <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               [ELIMINAR]
             </button>
           ` : ''}
@@ -567,19 +594,19 @@
           <!-- Parámetros de Fabricación: Cantidad, Peso, Tiempo, Post-proceso -->
           <div class="sm:col-span-3">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Cantidad (un)</label>
-            <input type="number" min="1" value="${part.cantidad}" oninput="updatePartField(${index}, 'cantidad', parseInt(this.value) || 1)"
+            <input type="number" step="1" min="1" value="${part.cantidad}" oninput="updatePartField(${index}, 'cantidad', parseSafeInt(this.value, 1))"
               class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-3">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Masa (g / un)</label>
-            <input type="number" step="0.5" min="0" value="${part.gramos_por_pieza}" oninput="updatePartField(${index}, 'gramos_por_pieza', parseFloat(this.value) || 0)"
+            <input type="number" step="any" min="0" value="${part.gramos_por_pieza}" oninput="updatePartField(${index}, 'gramos_por_pieza', parseSafeFloat(this.value, 0))"
               class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-3">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Tiempo (h / un)</label>
-            <input type="number" step="0.1" min="0" value="${part.horas_impresion_por_pieza}" oninput="updatePartField(${index}, 'horas_impresion_por_pieza', parseFloat(this.value) || 0)"
+            <input type="number" step="any" min="0" value="${part.horas_impresion_por_pieza}" oninput="updatePartField(${index}, 'horas_impresion_por_pieza', parseSafeFloat(this.value, 0))"
               class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
@@ -596,8 +623,8 @@
 
       // 2. Fila en la Tabla Resumen
       const tr = document.createElement('tr');
-      const totalPeso = (part.gramos_por_pieza * part.cantidad).toFixed(1);
-      const totalHoras = (part.horas_impresion_por_pieza * part.cantidad).toFixed(1);
+      const totalPeso = (parseSafeFloat(part.gramos_por_pieza, 0) * parseSafeInt(part.cantidad, 1)).toFixed(1);
+      const totalHoras = (parseSafeFloat(part.horas_impresion_por_pieza, 0) * parseSafeInt(part.cantidad, 1)).toFixed(1);
 
       tr.innerHTML = `
         <td class="font-bold text-[var(--muted)]">#${index + 1}</td>
@@ -608,14 +635,15 @@
         <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalHoras} h</td>
         <td class="text-center">
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0" title="Eliminar pieza">[✕]</button>
+            <button type="button" data-action="remove-part" data-index="${index}" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0 cursor-pointer" title="Eliminar pieza">[✕]</button>
           ` : '-'}
         </td>
       `;
       tbody.appendChild(tr);
     });
 
-    document.getElementById('items_json').value = JSON.stringify(partsState);
+    const itemsJsonEl = document.getElementById('items_json');
+    if (itemsJsonEl) itemsJsonEl.value = JSON.stringify(partsState);
   }
 
   function addNewPartRow(customData = null) {
@@ -656,7 +684,8 @@
   function updatePartField(index, field, value) {
     if (partsState[index]) {
       partsState[index][field] = value;
-      document.getElementById('items_json').value = JSON.stringify(partsState);
+      const itemsJsonEl = document.getElementById('items_json');
+      if (itemsJsonEl) itemsJsonEl.value = JSON.stringify(partsState);
       updateSummaryTableOnly();
       recalcularTelemetria();
       triggerRecalculate();
@@ -669,8 +698,8 @@
     tbody.innerHTML = '';
     partsState.forEach((part, index) => {
       const tr = document.createElement('tr');
-      const totalPeso = (part.gramos_por_pieza * part.cantidad).toFixed(1);
-      const totalHoras = (part.horas_impresion_por_pieza * part.cantidad).toFixed(1);
+      const totalPeso = (parseSafeFloat(part.gramos_por_pieza, 0) * parseSafeInt(part.cantidad, 1)).toFixed(1);
+      const totalHoras = (parseSafeFloat(part.horas_impresion_por_pieza, 0) * parseSafeInt(part.cantidad, 1)).toFixed(1);
       tr.innerHTML = `
         <td class="font-bold text-[var(--muted)]">#${index + 1}</td>
         <td class="font-bold text-[var(--text)]">${escapeHtml(part.nombre_pieza)}</td>
@@ -680,7 +709,7 @@
         <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalHoras} h</td>
         <td class="text-center">
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0" title="Eliminar pieza">[✕]</button>
+            <button type="button" data-action="remove-part" data-index="${index}" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0 cursor-pointer" title="Eliminar pieza">[✕]</button>
           ` : '-'}
         </td>
       `;
@@ -696,7 +725,8 @@
 
     if (!hardwareState || hardwareState.length === 0) {
       if (emptyEl) emptyEl.classList.remove('hidden');
-      document.getElementById('hardware_json').value = '[]';
+      const hwJsonEl = document.getElementById('hardware_json');
+      if (hwJsonEl) hwJsonEl.value = '[]';
       return;
     }
     if (emptyEl) emptyEl.classList.add('hidden');
@@ -705,13 +735,13 @@
       const card = document.createElement('div');
       card.className = "p-3 rounded bg-[var(--soft)]/50 border border-[var(--border)] space-y-2 relative border-l-3 border-l-[var(--warn)]";
 
-      const qty = parseInt(hw.cantidad) || 1;
-      const unitCost = parseInt(hw.costo_unitario_clp) || 0;
+      const qty = parseSafeInt(hw.cantidad, 1);
+      const unitCost = parseSafeFloat(hw.costo_unitario_clp, 0);
       const aplicarMargen = hw.aplicar_margen !== false;
       const rates = window.GENERAL_RATES || { margen_produccion: 30 };
       const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100)) : 1;
       const unitPrice = Math.round(unitCost * margenFactor);
-      const subtotalNeto = unitPrice * qty;
+      const subtotalNeto = Math.round(unitPrice * qty);
 
       card.innerHTML = `
         <div class="flex items-center justify-between pb-1 border-b border-[var(--border)]">
@@ -723,7 +753,7 @@
               ${escapeHtml(hw.nombre_insumo || 'Insumo sin especificar')}
             </span>
           </div>
-          <button type="button" onclick="removeHardwareRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0">
+          <button type="button" data-action="remove-hardware" data-index="${index}" onclick="removeHardwareRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0">
             [ELIMINAR]
           </button>
         </div>
@@ -737,13 +767,13 @@
 
           <div class="sm:col-span-2">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Cantidad</label>
-            <input type="number" min="1" value="${qty}" oninput="updateHardwareField(${index}, 'cantidad', parseInt(this.value) || 1)"
+            <input type="number" step="1" min="1" value="${qty}" oninput="updateHardwareField(${index}, 'cantidad', parseSafeInt(this.value, 1))"
               class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-2">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Costo Unit. (CLP)</label>
-            <input type="number" min="0" step="0" value="${unitCost}" oninput="updateHardwareField(${index}, 'costo_unitario_clp', parseInt(this.value) || 0)"
+            <input type="number" step="any" min="0" value="${unitCost}" oninput="updateHardwareField(${index}, 'costo_unitario_clp', parseSafeFloat(this.value, 0))"
               class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
@@ -764,7 +794,8 @@
       container.appendChild(card);
     });
 
-    document.getElementById('hardware_json').value = JSON.stringify(hardwareState);
+    const hwJsonEl = document.getElementById('hardware_json');
+    if (hwJsonEl) hwJsonEl.value = JSON.stringify(hardwareState);
   }
 
   function addNewHardwareRow() {
@@ -789,15 +820,16 @@
   function updateHardwareField(index, field, value) {
     if (hardwareState[index]) {
       hardwareState[index][field] = value;
-      document.getElementById('hardware_json').value = JSON.stringify(hardwareState);
+      const hwJsonEl = document.getElementById('hardware_json');
+      if (hwJsonEl) hwJsonEl.value = JSON.stringify(hardwareState);
 
-      const qty = parseInt(hardwareState[index].cantidad) || 1;
-      const unitCost = parseInt(hardwareState[index].costo_unitario_clp) || 0;
+      const qty = parseSafeInt(hardwareState[index].cantidad, 1);
+      const unitCost = parseSafeFloat(hardwareState[index].costo_unitario_clp, 0);
       const aplicarMargen = hardwareState[index].aplicar_margen !== false;
       const rates = window.GENERAL_RATES || { margen_produccion: 30 };
       const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100.0)) : 1.0;
       const unitPrice = Math.round(unitCost * margenFactor);
-      const subtotalNeto = unitPrice * qty;
+      const subtotalNeto = Math.round(unitPrice * qty);
 
       const subtotalEl = document.getElementById(`hw-subtotal-${index}`);
       if (subtotalEl) {
@@ -844,10 +876,10 @@
     const ivaEl = document.getElementById('aplica_iva');
 
     const servicioTipo = servicioEl ? servicioEl.value : "Solo impresión 3D";
-    const horasCAD = horasCADEl ? (parseFloat(horasCADEl.value) || 0) : 0;
+    const horasCAD = horasCADEl ? parseSafeFloat(horasCADEl.value, 0.0) : 0.0;
     const urgencia = urgenciaEl ? urgenciaEl.value : "Normal";
     const entrega = entregaEl ? entregaEl.value : "Retiro en taller (Buin)";
-    const ajusteManual = ajusteEl ? (parseFloat(ajusteEl.value) || 0) : 0;
+    const ajusteManual = ajusteEl ? parseSafeFloat(ajusteEl.value, 0.0) : 0.0;
     const aplicaIVA = ivaEl ? ivaEl.value : "Sin IVA";
 
     const serviceSpec = (window.CATALOG_SERVICES && window.CATALOG_SERVICES[servicioTipo]) || { includes_printing: true, includes_design: false };
@@ -868,9 +900,9 @@
     const partsBreakdowns = [];
 
     partsState.forEach((part, index) => {
-      const qty = Math.max(1, parseInt(part.cantidad) || 1);
-      const gramos = Math.max(0, parseFloat(part.gramos_por_pieza) || 0);
-      const horas = Math.max(0, parseFloat(part.horas_impresion_por_pieza) || 0);
+      const qty = Math.max(1, parseSafeInt(part.cantidad, 1));
+      const gramos = Math.max(0, parseSafeFloat(part.gramos_por_pieza, 0.0));
+      const horas = Math.max(0, parseSafeFloat(part.horas_impresion_por_pieza, 0.0));
       const mat = materialsMap[part.material] || { cost: 16000, difficulty: 1.0 };
       const post = postMap[part.post_proceso] || { cost: 0 };
 
@@ -915,12 +947,12 @@
 
     hardwareState.forEach((hw, index) => {
       if (hw.nombre_insumo && hw.nombre_insumo.trim()) {
-        const qty = Math.max(1, parseInt(hw.cantidad) || 1);
-        const unitCost = Math.max(0, parseInt(hw.costo_unitario_clp) || 0);
+        const qty = Math.max(1, parseSafeInt(hw.cantidad, 1));
+        const unitCost = Math.max(0, parseSafeFloat(hw.costo_unitario_clp, 0.0));
         const aplicarMargen = hw.aplicar_margen !== false;
         const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100.0)) : 1.0;
         const unitSalePrice = Math.round(unitCost * margenFactor);
-        const subtotalNeto = unitSalePrice * qty;
+        const subtotalNeto = Math.round(unitSalePrice * qty);
 
         subtotalHardwareNeto += subtotalNeto;
         hardwareBreakdowns.push({
@@ -1170,22 +1202,60 @@
     if (hwJsonEl) hwJsonEl.value = JSON.stringify(hardwareState);
   }
 
-  // Aliases globales
+  // Aliases y funciones globales accesibles para interactividad en el DOM
+  window.parseSafeFloat = parseSafeFloat;
+  window.parseSafeInt = parseSafeInt;
   window.recalcularTelemetria = recalcularTelemetria;
   window.updateTelemetryLedger = recalcularTelemetria;
+  window.addNewPartRow = addNewPartRow;
+  window.removePartRow = removePartRow;
+  window.addNewHardwareRow = addNewHardwareRow;
+  window.removeHardwareRow = removeHardwareRow;
+  window.updatePartField = updatePartField;
+  window.updateHardwareField = updateHardwareField;
+  window.handleFileSelect = handleFileSelect;
+  window.triggerRecalculate = triggerRecalculate;
+  window.processModelFiles = processModelFiles;
 
   function setupEventDelegation() {
     const form = document.getElementById('quote-form') || document.getElementById('cotizador-form') || document.querySelector('form');
-    if (!form) return;
+    if (form) {
+      // Delegación de eventos input para campos dinámicos y globales
+      form.addEventListener('input', () => {
+        recalcularTelemetria();
+      });
 
-    // Delegación de eventos input para campos dinámicos y globales
-    form.addEventListener('input', (event) => {
-      recalcularTelemetria();
-    });
+      // Delegación de eventos change para selects y checkboxes
+      form.addEventListener('change', () => {
+        recalcularTelemetria();
+      });
+    }
 
-    // Delegación de eventos change para selects y checkboxes
-    form.addEventListener('change', (event) => {
-      recalcularTelemetria();
+    // Delegación a nivel de documento para botones de acción con data-action
+    document.addEventListener('click', (event) => {
+      const target = event.target.closest('[data-action]');
+      if (!target) return;
+
+      const action = target.getAttribute('data-action');
+      if (action === 'add-part') {
+        event.preventDefault();
+        addNewPartRow();
+      } else if (action === 'add-hardware') {
+        event.preventDefault();
+        addNewHardwareRow();
+      } else if (action === 'remove-part') {
+        event.preventDefault();
+        const index = parseInt(target.getAttribute('data-index'), 10);
+        if (!isNaN(index)) {
+          removePartRow(index);
+        }
+      } else if (action === 'remove-hardware') {
+        event.preventDefault();
+        const index = parseInt(target.getAttribute('data-index'), 10);
+        if (!isNaN(index)) {
+          removeHardwareRow(index);
+        }
+      }
     });
   }
 
@@ -1228,6 +1298,14 @@
       const dt = e.dataTransfer;
       const files = dt.files;
       if (files && files.length > 0) {
+        const fileInput = document.getElementById('file-input-3d');
+        if (fileInput) {
+          try {
+            fileInput.files = files;
+          } catch (err) {
+            console.warn("No se pudo asignar DataTransfer directamente a fileInput:", err);
+          }
+        }
         processModelFiles(files);
       }
     }, false);
