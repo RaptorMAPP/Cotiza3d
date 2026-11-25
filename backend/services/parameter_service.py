@@ -14,7 +14,7 @@ from backend.models.parameters import (
     DeliveryMethod,
     QuantityDiscount
 )
-from backend.schemas.parameters import GeneralRatesUpdate, MaterialCreate, MaterialUpdate
+from backend.schemas.parameters import GeneralRatesUpdate
 from backend.logger import logger
 
 

@@ -12,10 +12,7 @@ from backend.schemas.quote import (
     OrderCalculationBreakdown,
     CotizacionCreate,
     CotizacionStatusUpdate,
-    CotizacionResponse,
-    GastoCotizacionCreate,
-    GastoCotizacionResponse,
-    RentabilidadResponse
+    CotizacionResponse
 )
 from backend.services.quote_service import QuoteService
 from backend.services.pdf_generator import PDFQuoteGenerator

@@ -8,7 +8,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models.quote import Cotizacion
 from backend.services.parameter_service import ParameterService
 from backend.services.quote_service import QuoteService
 from backend.routers.web_views.templates import templates
@@ -19,7 +18,7 @@ cotizacion_router = APIRouter()
 @cotizacion_router.get("/cotizacion", response_class=HTMLResponse)
 def cotizacion_latest(db: Session = Depends(get_db)):
     """Si no se especifica ID, muestra la cotización más reciente o redirige al Cotizador."""
-    latest = db.query(Cotizacion).order_by(Cotizacion.id.desc()).first()
+    latest = QuoteService.get_latest(db)
     if latest:
         return RedirectResponse(url=f"/cotizacion/{latest.id}", status_code=status.HTTP_303_SEE_OTHER)
     return RedirectResponse(url="/cotizador", status_code=status.HTTP_303_SEE_OTHER)

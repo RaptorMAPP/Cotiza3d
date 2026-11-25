@@ -12,7 +12,6 @@ from backend.schemas.parameters import (
     GeneralRatesUpdate,
     MaterialResponse,
     MaterialCreate,
-    MaterialUpdate,
     ServiceTypeResponse,
     PostProcessResponse,
     UrgencyOptionResponse,
