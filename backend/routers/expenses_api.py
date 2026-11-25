@@ -59,21 +59,8 @@ def get_quote_profitability(quote_id: int, db: Session = Depends(get_db)) -> Ren
     )
 
 
-@expenses_router.get(
-    "/{quote_id}/reconciliation",
-    response_model=ReconciliationResponse,
-    summary="Auditoría de conciliación de producción: Estimado vs. Real"
-)
-def get_quote_reconciliation(quote_id: int, db: Session = Depends(get_db)) -> ReconciliationResponse:
-    """Calcula la conciliación completa entre recursos presupuestados y consumo real medido."""
-    quote = QuoteService.get_by_id(db, quote_id)
-    if not quote:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Cotización #{quote_id} no encontrada."
-        )
-
-    rec = QuoteAnalyticsService.calculate_reconciliation(quote)
+def _build_reconciliation_response(rec: dict) -> ReconciliationResponse:
+    """Construye un ReconciliationResponse fuertemente tipado a partir de los datos de conciliación."""
     items_pydantic = [ReconciliationItemDetail(**it) for it in rec["items"]]
     gastos_pydantic = [GastoCotizacionResponse.model_validate(g) for g in rec["gastos"]]
 
@@ -101,6 +88,24 @@ def get_quote_reconciliation(quote_id: int, db: Session = Depends(get_db)) -> Re
         items=items_pydantic,
         gastos=gastos_pydantic
     )
+
+
+@expenses_router.get(
+    "/{quote_id}/reconciliation",
+    response_model=ReconciliationResponse,
+    summary="Auditoría de conciliación de producción: Estimado vs. Real"
+)
+def get_quote_reconciliation(quote_id: int, db: Session = Depends(get_db)) -> ReconciliationResponse:
+    """Calcula la conciliación completa entre recursos presupuestados y consumo real medido."""
+    quote = QuoteService.get_by_id(db, quote_id)
+    if not quote:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Cotización #{quote_id} no encontrada."
+        )
+
+    rec = QuoteAnalyticsService.calculate_reconciliation(quote)
+    return _build_reconciliation_response(rec)
 
 
 @expenses_router.put(
@@ -131,33 +136,7 @@ def update_quote_actuals(
     )
 
     rec = QuoteAnalyticsService.calculate_reconciliation(updated_quote)
-    items_pydantic = [ReconciliationItemDetail(**it) for it in rec["items"]]
-    gastos_pydantic = [GastoCotizacionResponse.model_validate(g) for g in rec["gastos"]]
-
-    return ReconciliationResponse(
-        cotizacion_id=rec["cotizacion_id"],
-        correlativo=rec["correlativo"],
-        cliente_nombre=rec["cliente_nombre"],
-        estado=rec["estado"],
-        total_cobrado_neto=rec["total_cobrado_neto"],
-        costo_produccion_estimado=rec["costo_produccion_estimado"],
-        ganancia_estimada=rec["ganancia_estimada"],
-        margen_estimado_pct=rec["margen_estimado_pct"],
-        costo_produccion_real=rec["costo_produccion_real"],
-        gastos_extras_reales=rec["gastos_extras_reales"],
-        costo_total_real=rec["costo_total_real"],
-        ganancia_real_liquida=rec["ganancia_real_liquida"],
-        margen_real_pct=rec["margen_real_pct"],
-        variacion_ganancia=rec["variacion_ganancia"],
-        es_ahorro=rec["es_ahorro"],
-        costo_cad_estimado=rec["costo_cad_estimado"],
-        costo_cad_real=rec["costo_cad_real"],
-        ganancia_real_con_cad=rec["ganancia_real_con_cad"],
-        ganancia_real_sin_cad=rec["ganancia_real_sin_cad"],
-        esta_conciliada=rec["esta_conciliada"],
-        items=items_pydantic,
-        gastos=gastos_pydantic
-    )
+    return _build_reconciliation_response(rec)
 
 
 @expenses_router.post(
