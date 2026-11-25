@@ -8,14 +8,14 @@ plazos, datos bancarios y paginación limpia mediante ReportLab.
 
 from datetime import timedelta
 from pathlib import Path
-from typing import Optional, Any
+from typing import Optional, Any, List, Dict
 import io
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, HRFlowable, KeepTogether
 )
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import cm
 
 from backend.config import settings
@@ -28,58 +28,28 @@ class PDFQuoteGenerator:
     """Genera documentos PDF de presentación ejecutiva para cotizaciones multi-pieza en matriz3dlab."""
 
     @classmethod
-    def generate_pdf_bytes(cls, quote: Cotizacion, rates: Optional[Any] = None) -> bytes:
-        """Compila y retorna los bytes del PDF de la cotización formal multi-pieza consultando datos bancarios dinámicos."""
-        if rates is None:
-            from backend.database import SessionLocal
-            from backend.services.parameter_service import ParameterService
-            db_temp = SessionLocal()
-            try:
-                rates = ParameterService.get_or_create_general_rates(db_temp)
-            except Exception as e:
-                logger.warning("No se pudieron cargar tarifas para PDF: %s", e)
-                rates = None
-            finally:
-                db_temp.close()
+    def _resolve_rates(cls, rates: Optional[Any]) -> Any:
+        """Carga las tarifas generales desde la base de datos si no fueron provistas explícitamente."""
+        if rates is not None:
+            return rates
+        from backend.database import SessionLocal
+        from backend.services.parameter_service import ParameterService
+        db_temp = SessionLocal()
+        try:
+            return ParameterService.get_or_create_general_rates(db_temp)
+        except Exception as e:
+            logger.warning("No se pudieron cargar tarifas para PDF: %s", e)
+            return None
+        finally:
+            db_temp.close()
 
-        buffer = io.BytesIO()
-
-        # Paleta y estilos modulares
-        palette = get_pdf_palette()
-        c_primary = palette["primary"]
-        c_brand = palette["brand"]
-        c_accent = palette["accent"]
-        c_dark = palette["dark"]
-        c_muted = palette["muted"]
-        c_light_bg = palette["light_bg"]
-        c_border = palette["border"]
-
-        doc = SimpleDocTemplate(
-            buffer,
-            pagesize=letter,
-            rightMargin=1.5 * cm,
-            leftMargin=1.5 * cm,
-            topMargin=1.5 * cm,
-            bottomMargin=1.5 * cm
-        )
-
-        p_styles = get_pdf_styles(palette)
-        title_style = p_styles["title"]
-        badge_style = p_styles["badge"]
-        section_heading = p_styles["section_heading"]
-        body_style = p_styles["body"]
-        body_bold = p_styles["body_bold"]
-        right_style = p_styles["right"]
-        right_bold = p_styles["right_bold"]
-
-        elements = []
-
-
-        # 1. Cabecera Corporativa
+    @classmethod
+    def _build_header_section(cls, quote: Cotizacion, p_styles: Dict[str, Any], c_brand: Any) -> List[Any]:
+        """Construye el encabezado institucional con logo, marca y número de folio."""
         header_table_data = [
             [
-                Paragraph("<b>MATRIZ 3D LAB</b><br/><font size=8 color='#64748B'>Taller de Fabricación Aditiva e Ingeniería 3D • Buin, Chile</font>", title_style),
-                Paragraph(f"COTIZACIÓN FORMAL<br/><b>{quote.correlative}</b><br/><font size=8 color='#64748B'>Estado: {quote.estado.upper()}</font>", badge_style)
+                Paragraph("<b>MATRIZ 3D LAB</b><br/><font size=8 color='#64748B'>Taller de Fabricación Aditiva e Ingeniería 3D • Buin, Chile</font>", p_styles["title"]),
+                Paragraph(f"COTIZACIÓN FORMAL<br/><b>{quote.correlative}</b><br/><font size=8 color='#64748B'>Estado: {quote.estado.upper()}</font>", p_styles["badge"])
             ]
         ]
         header_table = Table(header_table_data, colWidths=[11.5 * cm, 7.0 * cm])
@@ -88,11 +58,15 @@ class PDFQuoteGenerator:
             ("LEFTPADDING", (0, 0), (-1, -1), 0),
             ("RIGHTPADDING", (0, 0), (-1, -1), 0),
         ]))
-        elements.append(header_table)
-        elements.append(Spacer(1, 4))
-        elements.append(HRFlowable(width="100%", thickness=1.5, color=c_brand, spaceBefore=2, spaceAfter=8))
+        return [
+            header_table,
+            Spacer(1, 4),
+            HRFlowable(width="100%", thickness=1.5, color=c_brand, spaceBefore=2, spaceAfter=8)
+        ]
 
-        # 2. Datos del Cliente y Fechas de la Oferta
+    @classmethod
+    def _build_client_section(cls, quote: Cotizacion, p_styles: Dict[str, Any], palette: Dict[str, Any]) -> Table:
+        """Construye la tarjeta de datos de cliente y metadatos comerciales de la oferta."""
         created_str = quote.created_at.strftime("%d/%m/%Y")
         validity_date = (quote.created_at + timedelta(days=quote.dias_validez)).strftime("%d/%m/%Y")
 
@@ -102,7 +76,6 @@ class PDFQuoteGenerator:
             f"<b>Correo Electrónico:</b> {quote.cliente_email or 'No especificado'}<br/>"
             f"<b>Ciudad / Comuna:</b> {quote.cliente_ciudad or 'Buin / RM'}"
         )
-
         offer_meta_text = (
             f"<b>N° Cotización:</b> <b>{quote.correlative}</b><br/>"
             f"<b>Fecha de Emisión:</b> {created_str}<br/>"
@@ -111,37 +84,35 @@ class PDFQuoteGenerator:
             f"<b>Método de Entrega:</b> {quote.metodo_entrega}<br/>"
             f"<b>Modalidad Tributaria:</b> {quote.aplica_iva}"
         )
-
         info_table_data = [
             [
-                Paragraph("<b>DATOS DEL CLIENTE</b>", section_heading),
-                Paragraph("<b>DETALLES DE LA OFERTA</b>", section_heading)
+                Paragraph("<b>DATOS DEL CLIENTE</b>", p_styles["section_heading"]),
+                Paragraph("<b>DETALLES DE LA OFERTA</b>", p_styles["section_heading"])
             ],
             [
-                Paragraph(client_info_text, body_style),
-                Paragraph(offer_meta_text, body_style)
+                Paragraph(client_info_text, p_styles["body"]),
+                Paragraph(offer_meta_text, p_styles["body"])
             ]
         ]
         info_table = Table(info_table_data, colWidths=[9.25 * cm, 9.25 * cm])
         info_table.setStyle(TableStyle([
-            ("BACKGROUND", (0, 0), (-1, -1), c_light_bg),
-            ("BOX", (0, 0), (-1, -1), 1, c_border),
-            ("INNERGRID", (0, 0), (-1, -1), 0.5, c_border),
+            ("BACKGROUND", (0, 0), (-1, -1), palette["light_bg"]),
+            ("BOX", (0, 0), (-1, -1), 1, palette["border"]),
+            ("INNERGRID", (0, 0), (-1, -1), 0.5, palette["border"]),
             ("TOPPADDING", (0, 0), (-1, -1), 5),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ("LEFTPADDING", (0, 0), (-1, -1), 8),
             ("RIGHTPADDING", (0, 0), (-1, -1), 8),
         ]))
-        elements.append(info_table)
-        elements.append(Spacer(1, 10))
+        return info_table
 
-        # 3. Tabla Comercial de Piezas Cotizadas (Multi-Línea)
-        hw_items = getattr(quote, "hardware_items", []) or []
-        total_items_count = len(quote.items) + len(hw_items) + (1 if quote.subtotal_cad_neto > 0 else 0)
-        elements.append(Paragraph(
-            f"<b>DETALLE DE ÍTEMS Y SERVICIOS COTIZADOS ({total_items_count} ÍTEMS / {quote.total_piezas_unidades} PIEZAS 3D)</b>",
-            section_heading
-        ))
+    @classmethod
+    def _build_items_table(cls, quote: Cotizacion, p_styles: Dict[str, Any], palette: Dict[str, Any]) -> Table:
+        """Construye la tabla detallada de piezas 3D, componentes de hardware y servicios CAD."""
+        body_style = p_styles["body"]
+        body_bold = p_styles["body_bold"]
+        right_style = p_styles["right"]
+        right_bold = p_styles["right_bold"]
 
         items_table_data = [
             [
@@ -160,10 +131,7 @@ class PDFQuoteGenerator:
                 f"<b>Material:</b> {it.material}<br/>"
                 f"<font size=7.5 color='#475569'>Acabado: {it.post_proceso}</font>"
             )
-
-            # Detalle comercial de la pieza (sin métricas internas de fabricación)
             desc_text = f"<b>{it.nombre_pieza}</b>"
-
             items_table_data.append([
                 Paragraph(str(idx), body_style),
                 Paragraph(desc_text, body_style),
@@ -174,21 +142,19 @@ class PDFQuoteGenerator:
             ])
 
         current_idx = len(quote.items)
-
-        # Hardware e insumos adicionales (mostrando solo descripción y valores comerciales de venta)
-        if hw_items:
-            for hw in hw_items:
-                current_idx += 1
-                hw_desc = f"<b>{hw.nombre_insumo}</b><br/><font size=7.5 color='#64748B'>Hardware y componentes de integración</font>"
-                hw_spec = "<b>Hardware / Insumo</b><br/><font size=7.5 color='#475569'>Ferretería y Ensamble</font>"
-                items_table_data.append([
-                    Paragraph(str(current_idx), body_style),
-                    Paragraph(hw_desc, body_style),
-                    Paragraph(hw_spec, body_style),
-                    Paragraph(f"<b>{hw.cantidad}</b>", ParagraphStyle(f"CantRow_hw_{getattr(hw, 'id', current_idx)}", parent=body_style, alignment=1)),
-                    Paragraph(format_clp(hw.precio_unitario_venta_clp), right_style),
-                    Paragraph(f"<b>{format_clp(hw.subtotal_neto_clp)}</b>", right_bold)
-                ])
+        hw_items = getattr(quote, "hardware_items", []) or []
+        for hw in hw_items:
+            current_idx += 1
+            hw_desc = f"<b>{hw.nombre_insumo}</b><br/><font size=7.5 color='#64748B'>Hardware y componentes de integración</font>"
+            hw_spec = "<b>Hardware / Insumo</b><br/><font size=7.5 color='#475569'>Ferretería y Ensamble</font>"
+            items_table_data.append([
+                Paragraph(str(current_idx), body_style),
+                Paragraph(hw_desc, body_style),
+                Paragraph(hw_spec, body_style),
+                Paragraph(f"<b>{hw.cantidad}</b>", ParagraphStyle(f"CantRow_hw_{getattr(hw, 'id', current_idx)}", parent=body_style, alignment=1)),
+                Paragraph(format_clp(hw.precio_unitario_venta_clp), right_style),
+                Paragraph(f"<b>{format_clp(hw.subtotal_neto_clp)}</b>", right_bold)
+            ])
 
         if quote.subtotal_cad_neto > 0:
             current_idx += 1
@@ -208,7 +174,7 @@ class PDFQuoteGenerator:
         )
         items_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#E2E8F0")),
-            ("GRID", (0, 0), (-1, -1), 0.5, c_border),
+            ("GRID", (0, 0), (-1, -1), 0.5, palette["border"]),
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
             ("TOPPADDING", (0, 0), (-1, -1), 5),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
@@ -217,58 +183,60 @@ class PDFQuoteGenerator:
             ("ALIGN", (0, 1), (0, -1), "CENTER"),
             ("ALIGN", (3, 1), (3, -1), "CENTER"),
         ]))
-        elements.append(items_table)
-        elements.append(Spacer(1, 8))
+        return items_table
 
-        # 4. Cuadro de Totales Financieros y Servicios Adicionales
-        totals_data = []
+    @classmethod
+    def _build_totals_table(cls, quote: Cotizacion, p_styles: Dict[str, Any], palette: Dict[str, Any]) -> Table:
+        """Construye el resumen financiero consolidado con subtotales, recargos, IVA y total."""
+        body_style = p_styles["body"]
+        right_style = p_styles["right"]
+        right_bold = p_styles["right_bold"]
+        title_style = p_styles["title"]
 
+        hw_items = getattr(quote, "hardware_items", []) or []
         subtotal_hardware = getattr(quote, "subtotal_hardware_neto", 0.0) or sum(getattr(h, "subtotal_neto_clp", 0) for h in hw_items)
         subtotal_items = quote.subtotal_piezas_neto + quote.subtotal_cad_neto + subtotal_hardware
-        totals_data.append([
-            Paragraph("", body_style),
-            Paragraph("<b>Subtotal Ítems y Servicios (Neto):</b>", right_style),
-            Paragraph(f"{format_clp(subtotal_items)}", right_bold)
-        ])
 
+        totals_data = [
+            [
+                Paragraph("", body_style),
+                Paragraph("<b>Subtotal Ítems y Servicios (Neto):</b>", right_style),
+                Paragraph(f"{format_clp(subtotal_items)}", right_bold)
+            ]
+        ]
         if quote.recargo_urgencia_clp > 0:
             totals_data.append([
                 Paragraph("", body_style),
                 Paragraph(f"<b>Recargo por Urgencia ({int(quote.recargo_urgencia_percent)}%):</b>", right_style),
                 Paragraph(f"{format_clp(quote.recargo_urgencia_clp)}", right_style)
             ])
-
         if quote.embalaje_clp > 0:
             totals_data.append([
                 Paragraph("", body_style),
                 Paragraph("<b>Embalaje y Despacho:</b>", right_style),
                 Paragraph(f"{format_clp(quote.embalaje_clp)}", right_style)
             ])
-
         if quote.ajuste_manual != 0:
             totals_data.append([
                 Paragraph("", body_style),
                 Paragraph("<b>Ajuste Comercial (+/-):</b>", right_style),
                 Paragraph(f"{format_clp(quote.ajuste_manual)}", right_style)
             ])
-
         totals_data.append([
             Paragraph("", body_style),
             Paragraph("<b>Subtotal Neto:</b>", right_bold),
             Paragraph(f"<b>{format_clp(quote.total_neto)}</b>", right_bold)
         ])
-
         if quote.aplica_iva == "Con IVA":
             totals_data.append([
                 Paragraph("", body_style),
                 Paragraph(f"<b>IVA ({int(quote.tasa_iva_percent)}%):</b>", right_style),
                 Paragraph(f"{format_clp(quote.iva_clp)}", right_style)
             ])
-
         totals_data.append([
             Paragraph("", body_style),
-            Paragraph("<b>TOTAL A PAGAR (CLP):</b>", ParagraphStyle("TotLabel", parent=title_style, fontSize=10.5, textColor=c_primary, alignment=2)),
-            Paragraph(f"<b>{format_clp(quote.total_final)}</b>", ParagraphStyle("TotVal", parent=title_style, fontSize=12, textColor=c_brand, alignment=2))
+            Paragraph("<b>TOTAL A PAGAR (CLP):</b>", ParagraphStyle("TotLabel", parent=title_style, fontSize=10.5, textColor=palette["primary"], alignment=2)),
+            Paragraph(f"<b>{format_clp(quote.total_final)}</b>", ParagraphStyle("TotVal", parent=title_style, fontSize=12, textColor=palette["brand"], alignment=2))
         ])
 
         totals_table = Table(totals_data, colWidths=[9.5 * cm, 6.0 * cm, 3.0 * cm])
@@ -277,18 +245,15 @@ class PDFQuoteGenerator:
             ("TOPPADDING", (0, 0), (-1, -1), 2.5),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
             ("RIGHTPADDING", (0, 0), (-1, -1), 4),
-            ("LINEABOVE", (1, -1), (-1, -1), 1, c_brand),
+            ("LINEABOVE", (1, -1), (-1, -1), 1, palette["brand"]),
             ("BACKGROUND", (1, -1), (-1, -1), colors.HexColor("#EFF6FF")),
         ]))
+        return totals_table
 
-        summary_block = KeepTogether([
-            totals_table,
-            Spacer(1, 8),
-            # 5. Datos de Transferencia y Condiciones
-            Paragraph("<b>DATOS PARA TRANSFERENCIA BANCARIA</b>", section_heading)
-        ])
-        elements.append(summary_block)
-
+    @classmethod
+    def _build_banking_and_terms(cls, quote: Cotizacion, rates: Any, p_styles: Dict[str, Any], palette: Dict[str, Any]) -> List[Any]:
+        """Construye la sección de datos para transferencia bancaria y condiciones comerciales."""
+        body_style = p_styles["body"]
         banco = getattr(rates, "banco", None) or "Banco de Chile"
         tipo_cuenta = getattr(rates, "tipo_cuenta", None) or "Cuenta Corriente"
         numero_cuenta = getattr(rates, "numero_cuenta", None) or "123-45678-00"
@@ -298,25 +263,15 @@ class PDFQuoteGenerator:
 
         bank_data = [
             [
-                Paragraph(
-                    f"<b>Banco:</b> {banco}<br/>"
-                    f"<b>Tipo de Cuenta:</b> {tipo_cuenta}<br/>"
-                    f"<b>N° de Cuenta:</b> {numero_cuenta}",
-                    body_style
-                ),
-                Paragraph(
-                    f"<b>Titular:</b> {titular_cuenta}<br/>"
-                    f"<b>RUT:</b> {rut_titular}<br/>"
-                    f"<b>Comprobante a:</b> {correo_pagos}",
-                    body_style
-                )
+                Paragraph(f"<b>Banco:</b> {banco}<br/><b>Tipo de Cuenta:</b> {tipo_cuenta}<br/><b>N° de Cuenta:</b> {numero_cuenta}", body_style),
+                Paragraph(f"<b>Titular:</b> {titular_cuenta}<br/><b>RUT:</b> {rut_titular}<br/><b>Comprobante a:</b> {correo_pagos}", body_style)
             ]
         ]
         bank_table = Table(bank_data, colWidths=[9.25 * cm, 9.25 * cm])
         bank_table.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#F1F5F9")),
-            ("BOX", (0, 0), (-1, -1), 0.5, c_border),
-            ("INNERGRID", (0, 0), (-1, -1), 0.5, c_border),
+            ("BOX", (0, 0), (-1, -1), 0.5, palette["border"]),
+            ("INNERGRID", (0, 0), (-1, -1), 0.5, palette["border"]),
             ("TOPPADDING", (0, 0), (-1, -1), 5),
             ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
             ("LEFTPADDING", (0, 0), (-1, -1), 8),
@@ -331,12 +286,60 @@ class PDFQuoteGenerator:
             "</font>",
             body_style
         )
-
-        elements.append(KeepTogether([
+        return [
             bank_table,
             Spacer(1, 6),
             footer_text
-        ]))
+        ]
+
+    @classmethod
+    def generate_pdf_bytes(cls, quote: Cotizacion, rates: Optional[Any] = None) -> bytes:
+        """Compila y retorna los bytes del PDF de la cotización formal multi-pieza."""
+        rates = cls._resolve_rates(rates)
+        palette = get_pdf_palette()
+        p_styles = get_pdf_styles(palette)
+
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(
+            buffer,
+            pagesize=letter,
+            rightMargin=1.5 * cm,
+            leftMargin=1.5 * cm,
+            topMargin=1.5 * cm,
+            bottomMargin=1.5 * cm
+        )
+
+        elements: List[Any] = []
+
+        # 1. Cabecera Corporativa
+        elements.extend(cls._build_header_section(quote, p_styles, palette["brand"]))
+
+        # 2. Datos del Cliente y Oferta
+        elements.append(cls._build_client_section(quote, p_styles, palette))
+        elements.append(Spacer(1, 10))
+
+        # 3. Detalle de Ítems y Piezas
+        hw_items = getattr(quote, "hardware_items", []) or []
+        total_items_count = len(quote.items) + len(hw_items) + (1 if quote.subtotal_cad_neto > 0 else 0)
+        elements.append(Paragraph(
+            f"<b>DETALLE DE ÍTEMS Y SERVICIOS COTIZADOS ({total_items_count} ÍTEMS / {quote.total_piezas_unidades} PIEZAS 3D)</b>",
+            p_styles["section_heading"]
+        ))
+        elements.append(cls._build_items_table(quote, p_styles, palette))
+        elements.append(Spacer(1, 8))
+
+        # 4. Totales Financieros y Datos Bancarios
+        totals_table = cls._build_totals_table(quote, p_styles, palette)
+        banking_elements = cls._build_banking_and_terms(quote, rates, p_styles, palette)
+
+        summary_block = KeepTogether([
+            totals_table,
+            Spacer(1, 8),
+            Paragraph("<b>DATOS PARA TRANSFERENCIA BANCARIA</b>", p_styles["section_heading"]),
+            Spacer(1, 4),
+            *banking_elements
+        ])
+        elements.append(summary_block)
 
         # Compilar documento
         doc.build(elements)
