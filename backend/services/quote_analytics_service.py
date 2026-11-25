@@ -6,7 +6,7 @@ Permite auditar el embudo de ventas, registrar gastos de taller post-entrega y e
 import csv
 import io
 from datetime import datetime, timezone
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Tuple
 from sqlalchemy.orm import Session
 
 from backend.models.quote import Cotizacion, GastoCotizacion
@@ -58,15 +58,8 @@ class QuoteAnalyticsService:
         }
 
     @classmethod
-    def calculate_reconciliation(cls, quote: Cotizacion) -> Dict[str, Any]:
-        """Calcula la conciliación exhaustiva entre costos presupuestados y costos reales consumidos."""
-        neto_cobrado = int(round(quote.total_neto or 0))
-
-        # Tarifas operacionales aplicadas
-        tarifa_maq = float(quote.tarifa_hora_maquina or 1000.0)
-        tarifa_cad = float(quote.tarifa_hora_cad or 6000.0)
-
-        # 1. Costos Estimados (del presupuesto original)
+    def _calculate_estimated_costs(cls, quote: Cotizacion, tarifa_cad: float, neto_cobrado: int) -> Dict[str, Any]:
+        """Calcula los costos de producción y rentabilidad proyectados en el presupuesto original."""
         costo_mat_est = sum(int(round((it.costo_material_unitario or 0.0) * (it.cantidad or 1))) for it in (quote.items or []))
         costo_maq_est = sum(int(round((it.costo_maquina_unitario or 0.0) * (it.cantidad or 1))) for it in (quote.items or []))
         costo_hw_est = sum(int(hw.costo_unitario_clp or 0) * int(hw.cantidad or 1) for hw in (quote.hardware_items or []))
@@ -77,18 +70,31 @@ class QuoteAnalyticsService:
         ganancia_est = neto_cobrado - costo_prod_est
         margen_est_pct = round((ganancia_est / neto_cobrado * 100.0), 1) if neto_cobrado > 0 else 0.0
 
-        # 2. Costos Reales de Producción
+        return {
+            "costo_mat_est": costo_mat_est,
+            "costo_maq_est": costo_maq_est,
+            "costo_hw_est": costo_hw_est,
+            "costo_emb_est": costo_emb_est,
+            "costo_cad_est": costo_cad_est,
+            "costo_prod_est": costo_prod_est,
+            "ganancia_est": ganancia_est,
+            "margen_est_pct": margen_est_pct,
+        }
+
+    @classmethod
+    def _calculate_actual_items_detail(
+        cls, quote: Cotizacion, tarifa_maq: float
+    ) -> Tuple[List[Dict[str, Any]], int, int, bool]:
+        """Calcula el detalle analítico y costo de consumos reales de cada pieza técnica."""
         items_detalle = []
         costo_mat_real_total = 0
         costo_maq_real_total = 0
-        esta_conciliada = False
-
-        if quote.horas_diseno_cad_reales is not None or quote.costo_envio_embalaje_real_clp is not None:
-            esta_conciliada = True
+        tiene_cierre_piezas = False
 
         for it in (quote.items or []):
-            if it.gramos_reales_totales is not None or it.horas_impresion_reales_totales is not None:
-                esta_conciliada = True
+            tiene_registro = it.gramos_reales_totales is not None or it.horas_impresion_reales_totales is not None
+            if tiene_registro:
+                tiene_cierre_piezas = True
 
             g_est = it.peso_subtotal_gramos
             h_est = it.tiempo_subtotal_horas
@@ -117,16 +123,36 @@ class QuoteAnalyticsService:
                 "horas_reales": h_real,
                 "costo_maquina_estimado": c_maq_it_est,
                 "costo_maquina_real": c_maq_it_real,
-                "tiene_registro_real": it.gramos_reales_totales is not None or it.horas_impresion_reales_totales is not None
+                "tiene_registro_real": tiene_registro
             })
 
-        costo_hw_real = costo_hw_est
-        costo_emb_real = int(quote.costo_envio_embalaje_real_clp) if quote.costo_envio_embalaje_real_clp is not None else costo_emb_est
+        return items_detalle, costo_mat_real_total, costo_maq_real_total, tiene_cierre_piezas
+
+    @classmethod
+    def calculate_reconciliation(cls, quote: Cotizacion) -> Dict[str, Any]:
+        """Calcula la conciliación exhaustiva entre costos presupuestados y costos reales consumidos."""
+        neto_cobrado = int(round(quote.total_neto or 0))
+        tarifa_maq = float(quote.tarifa_hora_maquina or 1000.0)
+        tarifa_cad = float(quote.tarifa_hora_cad or 6000.0)
+
+        # 1. Costos Estimados (del presupuesto original)
+        est = cls._calculate_estimated_costs(quote, tarifa_cad, neto_cobrado)
+
+        # 2. Costos Reales de Piezas y Cierre Operacional
+        items_detalle, costo_mat_real_tot, costo_maq_real_tot, tiene_cierre_piezas = cls._calculate_actual_items_detail(
+            quote, tarifa_maq
+        )
+
+        tiene_cierre_global = quote.horas_diseno_cad_reales is not None or quote.costo_envio_embalaje_real_clp is not None
+        esta_conciliada = tiene_cierre_piezas or tiene_cierre_global
+
+        costo_hw_real = est["costo_hw_est"]
+        costo_emb_real = int(quote.costo_envio_embalaje_real_clp) if quote.costo_envio_embalaje_real_clp is not None else est["costo_emb_est"]
         horas_cad_real = float(quote.horas_diseno_cad_reales) if quote.horas_diseno_cad_reales is not None else float(quote.horas_diseno_cad or 0.0)
         costo_cad_real = int(round(horas_cad_real * tarifa_cad))
 
         gastos_extras_reales = sum(int(g.monto or 0) for g in (quote.gastos or []))
-        costo_prod_real = costo_mat_real_total + costo_maq_real_total + costo_hw_real + costo_emb_real
+        costo_prod_real = costo_mat_real_tot + costo_maq_real_tot + costo_hw_real + costo_emb_real
         costo_total_real = costo_prod_real + gastos_extras_reales
 
         ganancia_real_liquida = neto_cobrado - costo_total_real
@@ -134,9 +160,7 @@ class QuoteAnalyticsService:
 
         ganancia_real_sin_cad = ganancia_real_liquida
         ganancia_real_con_cad = ganancia_real_liquida - costo_cad_real
-
-        variacion_ganancia = ganancia_real_liquida - ganancia_est
-        es_ahorro = variacion_ganancia >= 0
+        variacion_ganancia = ganancia_real_liquida - est["ganancia_est"]
 
         return {
             "cotizacion_id": quote.id,
@@ -144,21 +168,21 @@ class QuoteAnalyticsService:
             "cliente_nombre": quote.cliente_nombre,
             "estado": quote.estado,
             "total_cobrado_neto": neto_cobrado,
-            "costo_produccion_estimado": costo_prod_est,
-            "ganancia_estimada": ganancia_est,
-            "margen_estimado_pct": margen_est_pct,
+            "costo_produccion_estimado": est["costo_prod_est"],
+            "ganancia_estimada": est["ganancia_est"],
+            "margen_estimado_pct": est["margen_est_pct"],
             "costo_produccion_real": costo_prod_real,
             "gastos_extras_reales": gastos_extras_reales,
             "costo_total_real": costo_total_real,
             "ganancia_real_liquida": ganancia_real_liquida,
             "margen_real_pct": margen_real_pct,
             "variacion_ganancia": variacion_ganancia,
-            "es_ahorro": es_ahorro,
-            "costo_cad_estimado": costo_cad_est,
+            "es_ahorro": variacion_ganancia >= 0,
+            "costo_cad_estimado": est["costo_cad_est"],
             "costo_cad_real": costo_cad_real,
             "horas_cad_estimadas": float(quote.horas_diseno_cad or 0.0),
             "horas_cad_reales": horas_cad_real,
-            "costo_embalaje_estimado": costo_emb_est,
+            "costo_embalaje_estimado": est["costo_emb_est"],
             "costo_embalaje_real": costo_emb_real,
             "ganancia_real_con_cad": ganancia_real_con_cad,
             "ganancia_real_sin_cad": ganancia_real_sin_cad,
