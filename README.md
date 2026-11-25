@@ -39,28 +39,41 @@ El proyecto sigue estrictamente el principio de responsabilidad única (SRP), se
 ```
 Cotiza3d/
 ├── backend/
-│   ├── models/                # Capa ORM / Persistencia (SQLAlchemy)
+│   ├── models/                # Capa ORM / Persistencia (SQLAlchemy 2.0)
 │   │   ├── parameters.py      # Entidades de constantes, materiales y catálogos
-│   │   └── quote.py           # Entidad Quote (cotizaciones y snapshot de costos)
+│   │   ├── quote.py           # Entidades Cotizacion, CotizacionItem y CotizacionHardware
+│   │   └── expense.py         # Entidad GastoCotizacion para auditoría de rentabilidad
 │   ├── schemas/               # Capa de Transferencia y Validación (Pydantic V2)
 │   │   ├── parameters.py      # DTOs para tarifas y catálogos
-│   │   └── quote.py           # DTOs de cálculo, creación, estado y respuestas
-│   ├── services/              # Capa de Lógica de Negocio Pura (SRP)
+│   │   ├── quote.py           # DTOs de cálculo, creación, estado y respuestas
+│   │   └── expense.py         # DTOs para gastos reales y rentabilidad
+│   ├── services/              # Capa de Lógica de Negocio Pura (SOLID)
 │   │   ├── calculator.py      # QuotingEngine: 11 fórmulas exactas del taller
-│   │   ├── parameter_service.py # Sembrado y operaciones de parámetros
-│   │   ├── quote_service.py   # Correlativos, consultas, filtros y CSV
-│   │   └── pdf_generator.py   # Renderizado de PDF ejecutivo con ReportLab
+│   │   ├── parameter_service.py # Operaciones y CRUD de tarifas y catálogos
+│   │   ├── seed_service.py    # Sembrado inicial 'Insert-Only-If-Empty'
+│   │   ├── quote_service.py   # Correlativos, creación y actualización de cotizaciones
+│   │   ├── quote_analytics_service.py # Embudo pipeline, rentabilidad y exportación CSV
+│   │   ├── pdf_generator.py   # Renderizado de PDF ejecutivo con ReportLab
+│   │   └── pdf_styles.py      # Paleta institucional y estilos tipográficos de PDF
 │   ├── routers/               # Capa de Presentación / Controladores
-│   │   ├── web.py             # Vistas SSR multi-pestaña (Jinja2 + HTMX)
+│   │   ├── web.py             # Enrutador Web compuesto (monta web_views)
+│   │   ├── web_views/         # Controladores modulares por pestaña
+│   │   │   ├── cotizador.py   # Pestaña 1: Cálculo dinámico y HTMX parcial
+│   │   │   ├── cotizacion.py  # Pestaña 2: Presentación comercial al cliente
+│   │   │   ├── historial.py   # Pestaña 3: Registro, pipeline y gastos
+│   │   │   ├── parametros.py  # Pestaña 4: Configuración y catálogos
+│   │   │   ├── helpers.py     # Deserialización y parsing de formularios
+│   │   │   └── templates.py   # Configuración de Jinja2Templates y filtros
 │   │   ├── quotes_api.py      # Endpoints REST para cotizaciones
+│   │   ├── expenses_api.py    # Endpoints REST para gastos y rentabilidad
 │   │   └── parameters_api.py  # Endpoints REST para catálogos y tarifas
-│   ├── config.py              # Pydantic BaseSettings (.env centralizado)
+│   ├── config.py              # Pydantic BaseSettings (.env centralizado sin secretos hardcodeados)
 │   ├── database.py            # Motor de conexión y SessionLocal
 │   ├── logger.py              # Loguru / Logging estructurado con rotación diaria
 │   └── main.py                # Entrada FastAPI, ciclo de vida (lifespan) y middlewares
 ├── templates/                 # Plantillas HTML (Jinja2 + TailwindCSS)
 │   ├── base.html              # Barra de navegación multi-pestaña tipo Excel
-│   ├── cotizador.html         # Pestaña 1: Cálculo técnico dinámico
+│   ├── cotizador.html         # Pestaña 1: Cálculo técnico dinámico y dropzone CAD
 │   ├── cotizacion.html        # Pestaña 2: Presentación comercial al cliente
 │   ├── historial.html         # Pestaña 3: Registro y base de datos con filtros
 │   ├── parametros.html        # Pestaña 4: Configuración y catálogos de taller
@@ -72,7 +85,7 @@ Cotiza3d/
 │   └── img/logo.svg           # Isotipo oficial de matriz3dlab
 ├── tests/                     # Suite completa de pruebas con Pytest
 │   ├── test_calculator.py     # Pruebas unitarias de las 11 fórmulas y descuentos
-│   └── test_api.py            # Pruebas de integración de endpoints REST y SSR
+│   └── test_api.py            # Pruebas de integración de endpoints REST, HTMX y SSR
 ├── data/                      # Base de datos persistente matriz3dlab.db (Docker Volume)
 ├── logs/                      # Archivos de registro diario matriz3dlab.log
 ├── exports/                   # Almacén de archivos PDF generados

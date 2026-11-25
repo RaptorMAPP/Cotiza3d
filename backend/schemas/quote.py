@@ -174,38 +174,13 @@ class CotizacionStatusUpdate(BaseModel):
     estado: str = Field(..., description="Nuevo estado: Borrador, Emitida, Aprobada, Rechazada, Entregada")
 
 
-class GastoCotizacionCreate(BaseModel):
-    """Esquema para registrar un gasto real adicional sobre una cotización."""
-    categoria: str = Field(default="Otros", description="Insumos adicionales / Ferretería, Comisión vendedor, Tercerización, Envíos / Fletes, Otros")
-    descripcion: str = Field(..., min_length=1, max_length=250, description="Detalle del gasto")
-    monto: int = Field(..., ge=0, description="Monto en CLP")
-    fecha: Optional[datetime] = None
+# Re-exportar esquemas de gastos y rentabilidad desde módulo modular
+from backend.schemas.expense import (
+    GastoCotizacionCreate,
+    GastoCotizacionResponse,
+    RentabilidadResponse
+)
 
-
-class GastoCotizacionResponse(BaseModel):
-    """Respuesta de gasto real persistido."""
-    id: int
-    cotizacion_id: int
-    categoria: str
-    descripcion: str
-    monto: int
-    fecha: datetime
-    model_config = ConfigDict(from_attributes=True)
-
-
-class RentabilidadResponse(BaseModel):
-    """Auditoría de rentabilidad real vs costo presupuestado."""
-    cotizacion_id: int
-    correlativo: str
-    cliente_nombre: str
-    estado: str
-    total_cobrado_neto: int
-    total_cobrado_final: int
-    costo_teorico_produccion: int
-    total_gastos_reales: int
-    ganancia_real_neta: int
-    margen_real_efectivo: float
-    gastos: List[GastoCotizacionResponse] = Field(default_factory=list)
 
 
 class CotizacionItemResponse(ItemCalculationBreakdown):

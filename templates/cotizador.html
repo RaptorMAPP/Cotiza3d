@@ -1,110 +1,113 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="space-y-5">
+<div class="space-y-6">
 
-  <!-- Banner de la Estación de Trabajo: Expediente Técnico de Fabricación -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-300 dark:border-[#242933]">
+  <!-- =======================================================================
+       ENCABEZADO DE LA VISTA / WORKSTATION CAD & ERP
+       ======================================================================= -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
     <div>
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center px-1.5 py-0.5 rounded-none text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/10 text-amber-500 border border-amber-500/40">
-          ESTACIÓN_CAD // MÓDULO_COTIZADOR
+        <span class="pill good font-mono text-[10px] font-bold">
+          ESTACIÓN 01 // PRESUPUESTOS
         </span>
-        <span class="text-[11px] font-mono text-slate-500 dark:text-[#8590A6]">
-          ORDEN_ID: {% if is_editing %}{{ editing_correlative }}{% else %}NUEVA_ORDEN{% endif %} • NODO: BUIN_FDM
-        </span>
+        <span class="text-xs text-[var(--muted)] font-medium">Cotizador Multi-Pieza & Desglose Analítico BOM</span>
       </div>
-      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white mt-1">
-        {% if is_editing %}Edición de Expediente Técnico {{ editing_correlative }}{% else %}Estación de Ingeniería & Cotización Aditiva{% endif %}
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1">
+        {% if is_editing %}Edición de Cotización {{ editing_correlative }}{% else %}Formulación de Cotización Técnica{%
+        endif %}
       </h1>
-      <p class="text-xs text-slate-500 dark:text-[#8590A6] font-mono">
-        Cálculo paramétrico de fabricación: mermas volumétricas, cinemática de extrusión, hardware de ensamble y márgenes de taller.
+      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]">
+        Ingrese o arrastre modelos 3D, configure materiales técnicos, ensamble insumos de ferretería y obtenga
+        telemetría de costos en tiempo real.
       </p>
     </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <a href="/historial" class="inline-flex items-center gap-1.5 rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] px-3 py-1.5 text-xs font-mono font-bold text-slate-700 dark:text-[#F3F4F6] hover:border-amber-500 transition-colors">
-        <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        <span>REGISTRO_HISTÓRICO</span>
+
+    <!-- Botón de Reinicio Rápido -->
+    <div class="flex items-center gap-2">
+      <a href="/cotizador" class="btn-secondary text-xs">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+        <span>Nuevo Presupuesto</span>
       </a>
     </div>
   </div>
 
-  {% if is_editing %}
-    <!-- Alerta de Modo Edición Activo -->
-    <div class="rounded-sm border-l-4 border-l-amber-500 border border-slate-300 dark:border-[#242933] bg-amber-500/10 p-3 text-amber-900 dark:text-amber-300 font-mono text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <span class="px-1.5 py-0.5 rounded-none font-bold bg-amber-500 text-black text-[10px]">EDIT_MODE</span>
-        <div>
-          <span class="font-bold">MODO EDICIÓN ACTIVO: {{ editing_correlative }}</span>
-          <span class="text-slate-600 dark:text-[#8590A6] ml-2">Estado: {{ editing_status }}</span>
-        </div>
-      </div>
-      <a href="/cotizador" class="px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:text-amber-200 bg-amber-500/20 hover:bg-amber-500/30 rounded-sm border border-amber-500/40 transition-colors">
-        [✕ CANCELAR_EDICIÓN]
-      </a>
-    </div>
-  {% endif %}
-
-  <!-- Formulario Reactivo con HTMX -->
-  <form id="quote-form" method="POST" action="/cotizaciones/guardar"
-        hx-post="/partials/calculate"
-        hx-trigger="input delay:200ms from:input, change from:select, recalculate from:body"
-        hx-target="#summary-card"
-        hx-swap="outerHTML">
+  <!-- Formulario Principal Multi-Pieza de Cotización -->
+  <form id="quote-form" method="POST" action="/cotizaciones/guardar" class="space-y-6" hx-post="/partials/calculate"
+    hx-trigger="input delay:200ms from:input, change from:select, recalculate from:body" hx-target="#summary-card"
+    hx-swap="outerHTML">
 
     <!-- Campos ocultos de serialización y control -->
     <input type="hidden" id="items_json" name="items_json" value="{{ initial_items_json }}">
     <input type="hidden" id="hardware_json" name="hardware_json" value="{{ initial_hardware_json }}">
     {% if is_editing %}
-      <input type="hidden" name="cotizacion_id" value="{{ editing_id }}">
+    <input type="hidden" name="cotizacion_id" value="{{ editing_id }}">
     {% endif %}
 
-    <!-- Encabezado de Requisición: Datos del Cliente (Estilo Formulario Técnico) -->
-    <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-4">
-      <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200 dark:border-[#242933]">
+    <!-- =======================================================================
+         MÓDULO 1: REQUISICIÓN & DATOS DEL CLIENTE
+         ======================================================================= -->
+    <div class="panel">
+      <div class="panel-header">
         <div class="flex items-center gap-2">
-          <span class="px-1.5 py-0.2 rounded-none bg-slate-200 dark:bg-[#181C24] text-slate-700 dark:text-[#F3F4F6] font-mono text-[10px] font-bold border border-slate-300 dark:border-[#242933]">
+          <span class="pill neutral font-mono text-[10px] font-bold">
             SEC_01
           </span>
-          <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white">
-            REQUISICIÓN // DATOS DEL CLIENTE & EXPEDIENTE
+          <h2 class="panel-title text-xs uppercase tracking-wider">
+            Requisición // Datos del Cliente & Expediente
           </h2>
         </div>
-        <span class="text-[10px] font-mono text-slate-400 dark:text-[#8590A6]">CAMPOS_OBLIGATORIOS [*]</span>
+        <span class="panel-eyebrow text-[10px]">CAMPOS OBLIGATORIOS [*]</span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 font-mono text-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
         <div>
-          <label for="cliente_nombre" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Nombre / Razón Social *</label>
-          <input type="text" id="cliente_nombre" name="cliente_nombre" required value="{{ data.cliente_nombre }}" placeholder="Ej: Valentina Morales"
-            class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-3 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+          <label for="cliente_nombre"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Nombre / Razón Social
+            *</label>
+          <input type="text" id="cliente_nombre" name="cliente_nombre" required value="{{ data.cliente_nombre }}"
+            placeholder="Ej: Valentina Morales"
+            class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_contacto" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Contacto / Teléfono</label>
-          <input type="text" id="cliente_contacto" name="cliente_contacto" value="{{ data.cliente_contacto }}" placeholder="+56 9 1234 5678 / @ig"
-            class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-3 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+          <label for="cliente_contacto"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Contacto /
+            Teléfono</label>
+          <input type="text" id="cliente_contacto" name="cliente_contacto" value="{{ data.cliente_contacto }}"
+            placeholder="+56 9 1234 5678 / @ig"
+            class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_email" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Correo Electrónico</label>
-          <input type="email" id="cliente_email" name="cliente_email" value="{{ data.cliente_email }}" placeholder="cliente@empresa.cl"
-            class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-3 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+          <label for="cliente_email"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Correo
+            Electrónico</label>
+          <input type="email" id="cliente_email" name="cliente_email" value="{{ data.cliente_email }}"
+            placeholder="cliente@empresa.cl"
+            class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_ciudad" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Destino / Ciudad</label>
-          <input type="text" id="cliente_ciudad" name="cliente_ciudad" value="{{ data.cliente_ciudad }}" placeholder="Buin / Santiago / Regiones"
-            class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-3 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+          <label for="cliente_ciudad"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Destino /
+            Ciudad</label>
+          <input type="text" id="cliente_ciudad" name="cliente_ciudad" value="{{ data.cliente_ciudad }}"
+            placeholder="Buin / Santiago / Regiones"
+            class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
       </div>
     </div>
 
     <!-- Estructura Workstation CAD: Escenario Principal (Izquierda) + Inspector Panel & BOM (Derecha) -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mt-5">
-      
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
       <!-- ====================================================================
-           ESCENARIO PRINCIPAL (8 Columnas):
+           ESCENARIO PRINCIPAL (7-8 Columnas):
            1. Bahía de Inspección 3D / Dropzone con Mira Técnica
            2. Cola de Piezas Técnicas a Fabricar
            3. Bahía de Hardware y Fijaciones
@@ -112,91 +115,96 @@
       <div class="lg:col-span-7 xl:col-span-8 space-y-5">
 
         <!-- 1. Bahía de Inspección 3D & Carga Técnica -->
-        <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-4 cad-bay cad-bay-bottom">
-          <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200 dark:border-[#242933]">
+        <div class="panel">
+          <div class="panel-header">
             <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.2 rounded-none bg-cyan-500/10 text-cyan-500 font-mono text-[10px] font-bold border border-cyan-500/30">
+              <span class="pill font-mono text-[10px] font-bold good">
                 CAD_INSPECTION_BAY
               </span>
-              <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              <h2 class="panel-title text-xs uppercase tracking-wider">
                 Inspección de Geometría & Carga de Archivos 3D
               </h2>
             </div>
-            <span class="text-[10px] font-mono text-cyan-500 dark:text-cyan-400 font-bold">STL // 3MF // STEP // OBJ</span>
+            <span class="pill neutral text-[10px] font-mono">STL // 3MF // STEP // OBJ</span>
           </div>
 
           <!-- Dropzone con Rejilla Milimétrica de Trazado y Miras Técnicas -->
-          <div id="dropzone-3d" 
-               class="relative p-5 rounded-sm border border-dashed border-slate-400 dark:border-[#323946] hover:border-amber-500 dark:hover:border-amber-500 blueprint-grid transition-all cursor-pointer group text-center"
-               onclick="document.getElementById('file-input-3d').click()">
-            <input type="file" id="file-input-3d" multiple accept=".stl,.3mf,.step,.stp,.obj" class="hidden" onchange="handleFileSelect(event)">
-            
+          <div id="dropzone-3d" class="dropzone-technical p-6 text-center transition-all group"
+            onclick="document.getElementById('file-input-3d').click()">
+            <input type="file" id="file-input-3d" multiple accept=".stl,.3mf,.step,.stp,.obj" class="hidden"
+              onchange="handleFileSelect(event)">
+
             <div class="flex flex-col items-center justify-center space-y-2 relative z-10">
-              <!-- Wireframe Geométrico de Inspección -->
-              <div class="p-2.5 rounded-sm bg-[#181C24] border border-[#242933] text-amber-500 group-hover:scale-105 transition-transform">
-                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
-                  <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96"/>
-                  <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12"/>
+              <div
+                class="p-3 rounded bg-[var(--soft)] text-[var(--accent)] border border-[var(--border)] group-hover:scale-105 transition-transform">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round"
+                    d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                  <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
+                  <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
                 </svg>
               </div>
 
               <div>
-                <p class="text-xs font-mono font-bold text-white tracking-wide">
-                  ARRASTRAR MODELO 3D O <span class="text-amber-500 underline underline-offset-2">EXPLORAR ARCHIVO</span>
+                <p class="text-xs font-bold text-[var(--text)] tracking-wide">
+                  ARRASTRAR MODELO 3D O <span class="text-[var(--accent)] underline underline-offset-2">EXPLORAR
+                    ARCHIVO</span>
                 </p>
-                <p class="text-[11px] font-mono text-slate-400 mt-0.5">
-                  Extracción automática de nombre, cubicación de masa y adición inmediata a la orden.
+                <p class="text-[11px] text-[var(--muted)] mt-0.5">
+                  Extracción automática de nombre, cubicación volumétrica y adición inmediata a la orden.
                 </p>
               </div>
 
               <!-- Indicadores de Telemetría Simulada / Bounding Box de Referencia -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono pt-1 w-full max-w-lg">
-                <div class="p-1 rounded-sm bg-[#181C24]/90 border border-[#242933] text-slate-300">
-                  <span class="text-slate-500 block text-[9px]">CAJA LIMITADORA</span>
-                  <span class="text-cyan-400 font-bold tabular-nums">X×Y×Z mm</span>
+                <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
+                  <span class="text-[var(--muted)] block text-[9px]">CAJA LIMITADORA</span>
+                  <span class="text-[var(--accent)] font-bold tabular-nums">X×Y×Z mm</span>
                 </div>
-                <div class="p-1 rounded-sm bg-[#181C24]/90 border border-[#242933] text-slate-300">
-                  <span class="text-slate-500 block text-[9px]">VOLUMEN</span>
-                  <span class="text-amber-400 font-bold tabular-nums">cm³ EST.</span>
+                <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
+                  <span class="text-[var(--muted)] block text-[9px]">VOLUMEN</span>
+                  <span class="text-[var(--warn)] font-bold tabular-nums">cm³ EST.</span>
                 </div>
-                <div class="p-1 rounded-sm bg-[#181C24]/90 border border-[#242933] text-slate-300">
-                  <span class="text-slate-500 block text-[9px]">LONGITUD</span>
-                  <span class="text-emerald-400 font-bold tabular-nums">~1.75 mm (m)</span>
+                <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
+                  <span class="text-[var(--muted)] block text-[9px]">LONGITUD</span>
+                  <span class="text-[var(--good)] font-bold tabular-nums">~1.75 mm (m)</span>
                 </div>
-                <div class="p-1 rounded-sm bg-[#181C24]/90 border border-[#242933] text-slate-300">
-                  <span class="text-slate-500 block text-[9px]">ESTADO MALLA</span>
-                  <span class="text-emerald-400 font-bold">MANIFOLD OK</span>
+                <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
+                  <span class="text-[var(--muted)] block text-[9px]">ESTADO MALLA</span>
+                  <span class="text-[var(--good)] font-bold">MANIFOLD OK</span>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- Panel de Telemetría de Modelos Cargados -->
-          <div id="model-feedback-panel" class="hidden mt-3 p-2.5 rounded-sm border border-cyan-500/40 bg-cyan-500/5 text-xs font-mono">
+          <div id="model-feedback-panel"
+            class="hidden mt-3 p-3 rounded border border-[var(--accent)] bg-[var(--soft)] text-xs font-mono">
             <!-- Inyectado dinámicamente vía JS -->
           </div>
         </div>
 
         <!-- 2. Cola de Piezas Técnicas a Fabricar (Lista de Piezas) -->
-        <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 mb-3 border-b border-slate-200 dark:border-[#242933]">
+        <div class="panel">
+          <div class="panel-header">
             <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.2 rounded-none bg-emerald-500/10 text-emerald-500 font-mono text-[10px] font-bold border border-emerald-500/30">
+              <span class="pill good font-mono text-[10px] font-bold">
                 FAB_QUEUE
               </span>
               <div>
-                <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                <h2 class="panel-title text-xs uppercase tracking-wider">
                   Cola de Piezas a Fabricar
                 </h2>
-                <span class="text-[10px] font-mono text-slate-500 dark:text-[#8590A6]">Configuración técnica por geometría</span>
+                <span class="text-[10px] text-[var(--muted)]">Configuración técnica por geometría</span>
               </div>
             </div>
 
             <!-- Botón Agregar Pieza Manual -->
             <button type="button" id="btn-add-part" onclick="addNewPartRow()"
-              class="inline-flex items-center gap-1.5 rounded-sm btn-lab-secondary px-3 py-1.5 text-xs font-mono font-bold hover:border-amber-500 cursor-pointer">
-              <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              class="btn-secondary text-xs font-mono font-bold cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
               <span>+ AGREGAR_PIEZA</span>
             </button>
           </div>
@@ -207,26 +215,26 @@
           </div>
 
           <!-- Tabla Resumen Técnico de Piezas -->
-          <div class="mt-5 pt-3 border-t border-slate-200 dark:border-[#242933]">
+          <div class="mt-5 pt-3 border-t border-[var(--border)]">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6]">
+              <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted)]">
                 TABLA DE CARGA DE MÁQUINA // RESUMEN
               </span>
             </div>
-            <div class="overflow-x-auto rounded-sm border border-slate-300 dark:border-[#242933]">
-              <table class="w-full text-left border-collapse text-xs font-mono">
+            <div class="tablewrap">
+              <table class="atlas-table font-mono">
                 <thead>
-                  <tr class="bg-slate-100 dark:bg-[#181C24] font-bold text-slate-600 dark:text-[#8590A6] border-b border-slate-300 dark:border-[#242933] text-[10px]">
-                    <th class="py-2 px-2.5">#</th>
-                    <th class="py-2 px-2.5">PIEZA_ID</th>
-                    <th class="py-2 px-2.5">MATERIAL</th>
-                    <th class="py-2 px-2.5 text-center">CANT.</th>
-                    <th class="py-2 px-2.5 text-right">PESO_TOTAL</th>
-                    <th class="py-2 px-2.5 text-right">HORAS_TOTAL</th>
-                    <th class="py-2 px-2.5 text-center">ELIMINAR</th>
+                  <tr>
+                    <th>#</th>
+                    <th>PIEZA_ID</th>
+                    <th>MATERIAL</th>
+                    <th class="text-center">CANT.</th>
+                    <th class="text-right">PESO_TOTAL</th>
+                    <th class="text-right">HORAS_TOTAL</th>
+                    <th class="text-center">ELIMINAR</th>
                   </tr>
                 </thead>
-                <tbody id="parts-summary-tbody" class="divide-y divide-slate-200 dark:divide-[#242933] tabular-nums text-[11px]">
+                <tbody id="parts-summary-tbody" class="divide-y divide-[var(--border)] tabular-nums text-[11px]">
                   <!-- Filas dinámicas -->
                 </tbody>
               </table>
@@ -235,24 +243,27 @@
         </div>
 
         <!-- 3. Bahía de Hardware y Fijaciones (Insumos de Taller) -->
-        <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 mb-3 border-b border-slate-200 dark:border-[#242933]">
+        <div class="panel">
+          <div class="panel-header">
             <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.2 rounded-none bg-amber-500/10 text-amber-500 font-mono text-[10px] font-bold border border-amber-500/30">
+              <span class="pill warn font-mono text-[10px] font-bold">
                 HARDWARE_BAY
               </span>
               <div>
-                <h2 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+                <h2 class="panel-title text-xs uppercase tracking-wider">
                   Hardware, Fijaciones e Insumos de Montaje
                 </h2>
-                <span class="text-[10px] font-mono text-slate-500 dark:text-[#8590A6]">Insertos roscados M3/M4/M5, pernería DIN 912, imanes o rodamientos</span>
+                <span class="text-[10px] text-[var(--muted)]">Insertos roscados M3/M4/M5, pernería DIN 912, imanes o
+                  rodamientos</span>
               </div>
             </div>
 
             <!-- Botón Agregar Hardware -->
             <button type="button" id="btn-add-hardware" onclick="addNewHardwareRow()"
-              class="inline-flex items-center gap-1.5 rounded-sm btn-lab-secondary px-3 py-1.5 text-xs font-mono font-bold hover:border-amber-500 cursor-pointer">
-              <svg class="w-3.5 h-3.5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+              class="btn-secondary text-xs font-mono font-bold cursor-pointer">
+              <svg class="w-3.5 h-3.5 text-[var(--warn)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
               <span>+ AGREGAR_INSUMO</span>
             </button>
           </div>
@@ -262,7 +273,7 @@
             <!-- Renderizado dinámico vía JavaScript -->
           </div>
 
-          <div id="hardware-empty" class="text-xs text-slate-400 dark:text-[#8590A6] py-2 hidden font-mono italic">
+          <div id="hardware-empty" class="text-xs text-[var(--muted)] py-2 hidden font-mono italic">
             // Sin componentes de ferretería o hardware asignados a este pedido.
           </div>
         </div>
@@ -270,7 +281,7 @@
       </div>
 
       <!-- ====================================================================
-           PANEL INSPECTOR & BILL OF MATERIALS (BOM) (4 Columnas):
+           PANEL INSPECTOR & BILL OF MATERIALS (BOM) (4-5 Columnas):
            1. Parámetros Globales de Servicio y Régimen de Fabricación
            2. Ficha de Desglose Analítico en Tiempo Real (Target HTMX)
            3. Acciones de Emisión y Despacho
@@ -278,28 +289,31 @@
       <div class="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-20">
 
         <!-- Parámetros de Servicio & Régimen de Taller -->
-        <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-4 font-mono text-xs">
-          <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200 dark:border-[#242933]">
+        <div class="panel font-mono text-xs">
+          <div class="panel-header">
             <div class="flex items-center gap-2">
-              <span class="px-1.5 py-0.2 rounded-none bg-amber-500/10 text-amber-500 text-[10px] font-bold border border-amber-500/30">
+              <span class="pill neutral text-[10px] font-bold">
                 PARAMS
               </span>
-              <h2 class="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-white">
+              <h2 class="panel-title text-xs uppercase tracking-wider">
                 Régimen Operativo
               </h2>
             </div>
-            <span class="text-[9px] text-slate-400">TARIFAS_BASE</span>
+            <span class="text-[9px] text-[var(--muted)]">TARIFAS_BASE</span>
           </div>
 
           <div class="space-y-3">
-            
+
             <!-- Tipo de Servicio -->
             <div>
-              <label for="servicio_tipo" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Tipo de Servicio</label>
+              <label for="servicio_tipo"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Tipo de
+                Servicio</label>
               <select id="servicio_tipo" name="servicio_tipo"
-                class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for s in services %}
-                  <option value="{{ s.name }}" {% if data.servicio_tipo == s.name %}selected{% endif %}>{{ s.name }}</option>
+                <option value="{{ s.name }}" {% if data.servicio_tipo==s.name %}selected{% endif %}>{{ s.name }}
+                </option>
                 {% endfor %}
               </select>
             </div>
@@ -307,35 +321,42 @@
             <!-- Horas de Diseño CAD Globales -->
             <div>
               <div class="flex justify-between items-center mb-1">
-                <label for="horas_diseno_cad" class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6]">Ingeniería CAD ($6.000/h)</label>
-                <span class="text-[10px] text-slate-400">Horas</span>
+                <label for="horas_diseno_cad"
+                  class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Ingeniería CAD
+                  ($6.000/h)</label>
+                <span class="text-[10px] text-[var(--muted)]">Horas</span>
               </div>
-              <input type="number" id="horas_diseno_cad" name="horas_diseno_cad" step="0.5" min="0" value="{{ data.horas_diseno_cad }}"
-                class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              <input type="number" id="horas_diseno_cad" name="horas_diseno_cad" step="0.5" min="0"
+                value="{{ data.horas_diseno_cad }}"
+                class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
             </div>
 
             <!-- Régimen de Urgencia -->
             <div>
-              <label for="urgencia" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Régimen de Urgencia</label>
+              <label for="urgencia"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Régimen de
+                Urgencia</label>
               <select id="urgencia" name="urgencia"
-                class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for u in urgencies %}
-                  <option value="{{ u.name }}" {% if data.urgencia == u.name %}selected{% endif %}>
-                    {{ u.name }} (+{{ u.surcharge_percent|int }}%)
-                  </option>
+                <option value="{{ u.name }}" {% if data.urgencia==u.name %}selected{% endif %}>
+                  {{ u.name }} (+{{ u.surcharge_percent|int }}%)
+                </option>
                 {% endfor %}
               </select>
             </div>
 
             <!-- Método de Entrega -->
             <div>
-              <label for="metodo_entrega" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Método de Entrega / Despacho</label>
+              <label for="metodo_entrega"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Método de Entrega
+                / Despacho</label>
               <select id="metodo_entrega" name="metodo_entrega"
-                class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for d in deliveries %}
-                  <option value="{{ d.name }}" {% if data.metodo_entrega == d.name %}selected{% endif %}>
-                    {{ d.name }} (+${{ d.packaging_cost|int }})
-                  </option>
+                <option value="{{ d.name }}" {% if data.metodo_entrega==d.name %}selected{% endif %}>
+                  {{ d.name }} (+${{ d.packaging_cost|int }})
+                </option>
                 {% endfor %}
               </select>
             </div>
@@ -343,26 +364,34 @@
             <!-- Ajuste Manual (+/- CLP) y Régimen Tributario -->
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label for="ajuste_manual" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Ajuste (+/- CLP)</label>
-                <input type="number" id="ajuste_manual" name="ajuste_manual" step="500" value="{{ data.ajuste_manual|int }}"
-                  class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+                <label for="ajuste_manual"
+                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Ajuste (+/-
+                  CLP)</label>
+                <input type="number" id="ajuste_manual" name="ajuste_manual" step="0"
+                  value="{{ data.ajuste_manual|int }}"
+                  class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
               </div>
 
               <div>
-                <label for="aplica_iva" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Régimen IVA</label>
+                <label for="aplica_iva"
+                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Régimen
+                  IVA</label>
                 <select id="aplica_iva" name="aplica_iva"
-                  class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
-                  <option value="Sin IVA" {% if data.aplica_iva == 'Sin IVA' %}selected{% endif %}>Sin IVA</option>
-                  <option value="Con IVA" {% if data.aplica_iva == 'Con IVA' %}selected{% endif %}>Con IVA (+19%)</option>
+                  class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs focus:border-[var(--accent)]">
+                  <option value="Sin IVA" {% if data.aplica_iva=='Sin IVA' %}selected{% endif %}>Sin IVA</option>
+                  <option value="Con IVA" {% if data.aplica_iva=='Con IVA' %}selected{% endif %}>Con IVA (+19%)</option>
                 </select>
               </div>
             </div>
 
             <!-- Observaciones Técnicas / Notas -->
             <div>
-              <label for="notas" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-[#8590A6] mb-1">Notas Técnicas y Tolerancias</label>
-              <textarea id="notas" name="notas" rows="2" placeholder="Especificaciones de ensamble, orientación de capas, color o rugosidad solicitada..."
-                class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#0B0D10] px-2.5 py-1.5 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">{{ data.notas }}</textarea>
+              <label for="notas"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Notas Técnicas y
+                Tolerancias</label>
+              <textarea id="notas" name="notas" rows="2"
+                placeholder="Especificaciones de ensamble, orientación de capas, color o rugosidad solicitada..."
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">{{ data.notas or '' }}</textarea>
             </div>
 
           </div>
@@ -372,22 +401,32 @@
         {% include "partials/calculation_summary.html" %}
 
         <!-- Botones de Acción de Taller -->
-        <div class="rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#12151B] p-3.5 space-y-2 font-mono">
-          
+        <div class="panel space-y-2 font-mono">
+
           <button type="submit" name="action" value="emitir"
-            class="w-full flex items-center justify-center gap-2 rounded-sm btn-lab-primary px-4 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+            class="w-full primary btn-primary px-4 py-3 text-xs font-bold uppercase tracking-wider cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
             <span>{% if is_editing %}ACTUALIZAR_EXPEDIENTE_ORDEN{% else %}EMITIR_ORDEN_COTIZACIÓN{% endif %}</span>
           </button>
 
           <button type="submit" name="action" value="borrador"
-            class="w-full flex items-center justify-center gap-2 rounded-sm btn-lab-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer">
-            <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            class="w-full secondary btn-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-[var(--muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
             <span>{% if is_editing %}MANTENER_EN_BORRADOR{% else %}GUARDAR_EN_BORRADOR{% endif %}</span>
           </button>
 
-          <a href="/cotizador" class="w-full flex items-center justify-center gap-1.5 rounded-sm px-3 py-1.5 text-[11px] text-slate-500 hover:text-slate-800 dark:text-[#8590A6] dark:hover:text-white transition-colors">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          <a href="/cotizador"
+            class="w-full flex items-center justify-center gap-1.5 rounded px-3 py-1.5 text-[11px] text-[var(--muted)] hover:text-[var(--text)] transition-colors">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
             <span>RESTABLECER_PARÁMETROS</span>
           </a>
 
@@ -405,15 +444,41 @@
 <script>
   window.CATALOG_MATERIALS = [
     {% for m in materials %}
-      { name: "{{ m.name }}", cost: {{ m.cost_per_kg }}, difficulty: {{ m.difficulty_factor }} },
-    {% endfor %}
+  { name: "{{ m.name }}", cost: { { m.cost_per_kg } }, difficulty: { { m.difficulty_factor } } },
+  {% endfor %}
   ];
 
   window.CATALOG_POST_PROCS = [
     {% for p in post_procs %}
-      { name: "{{ p.name }}", cost: {{ p.cost_per_piece }} },
-    {% endfor %}
+  { name: "{{ p.name }}", cost: { { p.cost_per_piece } } },
+  {% endfor %}
   ];
+
+  window.CATALOG_SERVICES = {
+    {% for s in services %}
+  "{{ s.name }}": { includes_printing: { { 'true' if s.includes_printing else 'false' } }, includes_design: { { 'true' if s.includes_design else 'false' } } },
+  {% endfor %}
+  };
+
+  window.CATALOG_URGENCIES = {
+    {% for u in urgencies %}
+  "{{ u.name }}": { surcharge_percent: { { u.surcharge_percent } }, estimated_turnaround: "{{ u.estimated_turnaround }}" },
+  {% endfor %}
+  };
+
+  window.CATALOG_DELIVERIES = {
+    {% for d in deliveries %}
+  "{{ d.name }}": { packaging_cost: { { d.packaging_cost } } },
+  {% endfor %}
+  };
+
+  window.GENERAL_RATES = {
+    tarifa_hora_maquina: {{ rates.tarifa_hora_maquina }},
+  tarifa_hora_cad: { { rates.tarifa_hora_cad } },
+  margen_produccion: { { rates.margen_produccion } },
+  merma_material: { { rates.merma_material } },
+  tasa_iva: { { rates.tasa_iva } }
+  };
 
   // Especificaciones técnicas de materiales de fabricación aditiva
   const MATERIAL_SPECS = {
@@ -445,30 +510,30 @@
     partsState.forEach((part, index) => {
       // 1. Tarjeta de Inspector de Pieza
       const card = document.createElement('div');
-      card.className = "p-3.5 rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#161A22] space-y-2.5 relative border-l-2 border-l-amber-500";
+      card.className = "p-3.5 rounded bg-[var(--soft)]/50 border border-[var(--border)] space-y-2.5 relative border-l-3 border-l-[var(--accent)]";
 
-      let matOptions = window.CATALOG_MATERIALS.map(m => 
+      let matOptions = window.CATALOG_MATERIALS.map(m =>
         `<option value="${m.name}" ${m.name === part.material ? 'selected' : ''}>${m.name} ($${m.cost.toLocaleString('es-CL')}/kg)</option>`
       ).join('');
 
-      let postOptions = window.CATALOG_POST_PROCS.map(p => 
+      let postOptions = window.CATALOG_POST_PROCS.map(p =>
         `<option value="${p.name}" ${p.name === part.post_proceso ? 'selected' : ''}>${p.name} (+$${p.cost.toLocaleString('es-CL')})</option>`
       ).join('');
 
       const spec = getMaterialSpec(part.material);
 
       card.innerHTML = `
-        <div class="flex items-center justify-between pb-1.5 border-b border-slate-200 dark:border-[#242933]">
+        <div class="flex items-center justify-between pb-1.5 border-b border-[var(--border)]">
           <div class="flex items-center gap-2">
-            <span class="px-1.5 py-0.2 rounded-none bg-slate-200 dark:bg-[#0B0D10] text-[10px] font-bold text-amber-500 border border-slate-300 dark:border-[#242933]">
+            <span class="pill font-mono text-[10px] font-bold neutral">
               PIEZA #${index + 1}
             </span>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--text)]">
               ${escapeHtml(part.nombre_pieza || 'Pieza sin nombre')}
             </span>
           </div>
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-[11px] text-rose-500 hover:text-rose-400 font-bold flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="removePartRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold flex items-center gap-1 cursor-pointer bg-transparent border-0 p-0">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
               [ELIMINAR]
             </button>
@@ -478,50 +543,50 @@
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-0.5">
           <!-- Nombre de la Pieza -->
           <div class="sm:col-span-6">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Identificador de Geometría *</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Identificador de Geometría *</label>
             <input type="text" value="${escapeHtml(part.nombre_pieza)}" oninput="updatePartField(${index}, 'nombre_pieza', this.value)"
-              class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2.5 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none" required>
+              class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]" required>
           </div>
 
           <!-- Selector de Material -->
           <div class="sm:col-span-6">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Material de Extrusión</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Material de Extrusión</label>
             <select onchange="updatePartField(${index}, 'material', this.value)"
-              class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
               ${matOptions}
             </select>
           </div>
 
           <!-- Ficha de Propiedades de Material -->
-          <div class="sm:col-span-12 py-1 px-2 rounded-sm bg-slate-100 dark:bg-[#0B0D10] border border-slate-200 dark:border-[#242933] text-[10px] flex flex-wrap items-center justify-between text-slate-500 dark:text-[#8590A6]">
-            <span>DENSIDAD: <b class="text-slate-700 dark:text-slate-300">${spec.density}</b></span>
-            <span>TEMP: <b class="text-slate-700 dark:text-slate-300">${spec.nozzle} / ${spec.bed}</b></span>
-            <span class="truncate max-w-[260px] text-amber-500/90">${spec.highlight}</span>
+          <div class="sm:col-span-12 py-1 px-2 rounded bg-[var(--surface)] border border-[var(--border)] text-[10px] flex flex-wrap items-center justify-between text-[var(--muted)]">
+            <span>DENSIDAD: <b class="text-[var(--text)]">${spec.density}</b></span>
+            <span>TEMP: <b class="text-[var(--text)]">${spec.nozzle} / ${spec.bed}</b></span>
+            <span class="truncate max-w-[260px] text-[var(--accent)]">${spec.highlight}</span>
           </div>
 
           <!-- Parámetros de Fabricación: Cantidad, Peso, Tiempo, Post-proceso -->
           <div class="sm:col-span-3">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Cantidad (un)</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Cantidad (un)</label>
             <input type="number" min="1" value="${part.cantidad}" oninput="updatePartField(${index}, 'cantidad', parseInt(this.value) || 1)"
-              class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2.5 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-3">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Masa (g / un)</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Masa (g / un)</label>
             <input type="number" step="0.5" min="0" value="${part.gramos_por_pieza}" oninput="updatePartField(${index}, 'gramos_por_pieza', parseFloat(this.value) || 0)"
-              class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2.5 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-3">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Tiempo (h / un)</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Tiempo (h / un)</label>
             <input type="number" step="0.1" min="0" value="${part.horas_impresion_por_pieza}" oninput="updatePartField(${index}, 'horas_impresion_por_pieza', parseFloat(this.value) || 0)"
-              class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2.5 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-3">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Post-Proceso</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Post-Proceso</label>
             <select onchange="updatePartField(${index}, 'post_proceso', this.value)"
-              class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
               ${postOptions}
             </select>
           </div>
@@ -535,15 +600,15 @@
       const totalHoras = (part.horas_impresion_por_pieza * part.cantidad).toFixed(1);
 
       tr.innerHTML = `
-        <td class="py-2 px-2.5 font-bold text-slate-400">#${index + 1}</td>
-        <td class="py-2 px-2.5 font-bold text-slate-800 dark:text-[#F3F4F6]">${escapeHtml(part.nombre_pieza)}</td>
-        <td class="py-2 px-2.5 text-slate-600 dark:text-[#8590A6]">${escapeHtml(part.material)}</td>
-        <td class="py-2 px-2.5 text-center font-bold tabular-nums text-slate-800 dark:text-slate-200">${part.cantidad}</td>
-        <td class="py-2 px-2.5 text-right font-medium tabular-nums text-slate-700 dark:text-slate-300">${totalPeso} g</td>
-        <td class="py-2 px-2.5 text-right font-medium tabular-nums text-slate-700 dark:text-slate-300">${totalHoras} h</td>
-        <td class="py-2 px-2.5 text-center">
+        <td class="font-bold text-[var(--muted)]">#${index + 1}</td>
+        <td class="font-bold text-[var(--text)]">${escapeHtml(part.nombre_pieza)}</td>
+        <td class="text-[var(--muted)]">${escapeHtml(part.material)}</td>
+        <td class="text-center font-bold tabular-nums text-[var(--text)]">${part.cantidad}</td>
+        <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalPeso} g</td>
+        <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalHoras} h</td>
+        <td class="text-center">
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-rose-500 hover:text-rose-400 font-bold" title="Eliminar pieza">[✕]</button>
+            <button type="button" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0" title="Eliminar pieza">[✕]</button>
           ` : '-'}
         </td>
       `;
@@ -556,7 +621,7 @@
   function addNewPartRow(customData = null) {
     const defaultMat = window.CATALOG_MATERIALS[0]?.name || "PLA+";
     const defaultPost = window.CATALOG_POST_PROCS[0]?.name || "Ninguno";
-    
+
     const newPart = customData ? {
       nombre_pieza: customData.nombre_pieza || `Pieza ${partsState.length + 1}`,
       material: customData.material || defaultMat,
@@ -575,6 +640,7 @@
 
     partsState.push(newPart);
     renderParts();
+    recalcularTelemetria();
     triggerRecalculate();
   }
 
@@ -582,6 +648,7 @@
     if (partsState.length > 1) {
       partsState.splice(index, 1);
       renderParts();
+      recalcularTelemetria();
       triggerRecalculate();
     }
   }
@@ -591,6 +658,7 @@
       partsState[index][field] = value;
       document.getElementById('items_json').value = JSON.stringify(partsState);
       updateSummaryTableOnly();
+      recalcularTelemetria();
       triggerRecalculate();
     }
   }
@@ -604,15 +672,15 @@
       const totalPeso = (part.gramos_por_pieza * part.cantidad).toFixed(1);
       const totalHoras = (part.horas_impresion_por_pieza * part.cantidad).toFixed(1);
       tr.innerHTML = `
-        <td class="py-2 px-2.5 font-bold text-slate-400">#${index + 1}</td>
-        <td class="py-2 px-2.5 font-bold text-slate-800 dark:text-[#F3F4F6]">${escapeHtml(part.nombre_pieza)}</td>
-        <td class="py-2 px-2.5 text-slate-600 dark:text-[#8590A6]">${escapeHtml(part.material)}</td>
-        <td class="py-2 px-2.5 text-center font-bold tabular-nums text-slate-800 dark:text-slate-200">${part.cantidad}</td>
-        <td class="py-2 px-2.5 text-right font-medium tabular-nums text-slate-700 dark:text-slate-300">${totalPeso} g</td>
-        <td class="py-2 px-2.5 text-right font-medium tabular-nums text-slate-700 dark:text-slate-300">${totalHoras} h</td>
-        <td class="py-2 px-2.5 text-center">
+        <td class="font-bold text-[var(--muted)]">#${index + 1}</td>
+        <td class="font-bold text-[var(--text)]">${escapeHtml(part.nombre_pieza)}</td>
+        <td class="text-[var(--muted)]">${escapeHtml(part.material)}</td>
+        <td class="text-center font-bold tabular-nums text-[var(--text)]">${part.cantidad}</td>
+        <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalPeso} g</td>
+        <td class="text-right font-medium tabular-nums text-[var(--text)]">${totalHoras} h</td>
+        <td class="text-center">
           ${partsState.length > 1 ? `
-            <button type="button" onclick="removePartRow(${index})" class="text-rose-500 hover:text-rose-400 font-bold" title="Eliminar pieza">[✕]</button>
+            <button type="button" onclick="removePartRow(${index})" class="text-[var(--bad)] hover:underline font-bold bg-transparent border-0 p-0" title="Eliminar pieza">[✕]</button>
           ` : '-'}
         </td>
       `;
@@ -635,60 +703,61 @@
 
     hardwareState.forEach((hw, index) => {
       const card = document.createElement('div');
-      card.className = "p-3 rounded-sm border border-slate-300 dark:border-[#242933] bg-slate-50 dark:bg-[#161A22] space-y-2 relative border-l-2 border-l-amber-500";
+      card.className = "p-3 rounded bg-[var(--soft)]/50 border border-[var(--border)] space-y-2 relative border-l-3 border-l-[var(--warn)]";
 
       const qty = parseInt(hw.cantidad) || 1;
       const unitCost = parseInt(hw.costo_unitario_clp) || 0;
       const aplicarMargen = hw.aplicar_margen !== false;
-      const margenFactor = aplicarMargen ? (1 + (PRODUCTION_MARGIN_PERCENT / 100)) : 1;
+      const rates = window.GENERAL_RATES || { margen_produccion: 30 };
+      const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100)) : 1;
       const unitPrice = Math.round(unitCost * margenFactor);
       const subtotalNeto = unitPrice * qty;
 
       card.innerHTML = `
-        <div class="flex items-center justify-between pb-1 border-b border-slate-200 dark:border-[#242933]">
+        <div class="flex items-center justify-between pb-1 border-b border-[var(--border)]">
           <div class="flex items-center gap-2">
-            <span class="px-1.5 py-0.2 rounded-none bg-amber-500/10 text-amber-500 text-[10px] font-bold border border-amber-500/30">
+            <span class="pill warn font-mono text-[10px] font-bold">
               INSUMO #${index + 1}
             </span>
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-200">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
               ${escapeHtml(hw.nombre_insumo || 'Insumo sin especificar')}
             </span>
           </div>
-          <button type="button" onclick="removeHardwareRow(${index})" class="text-[11px] text-rose-500 hover:text-rose-400 font-bold cursor-pointer">
+          <button type="button" onclick="removeHardwareRow(${index})" class="text-[11px] text-[var(--bad)] hover:underline font-bold cursor-pointer bg-transparent border-0 p-0">
             [ELIMINAR]
           </button>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-0.5 items-end">
           <div class="sm:col-span-5">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Descripción de Fijación / Insumo *</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Descripción de Fijación / Insumo *</label>
             <input type="text" value="${escapeHtml(hw.nombre_insumo)}" placeholder="Ej: Insertos latón M3 moleteados" oninput="updateHardwareField(${index}, 'nombre_insumo', this.value)"
-              class="w-full rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2.5 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none" required>
+              class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1 text-xs focus:border-[var(--accent)]" required>
           </div>
 
           <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Cantidad</label>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Cantidad</label>
             <input type="number" min="1" value="${qty}" oninput="updateHardwareField(${index}, 'cantidad', parseInt(this.value) || 1)"
-              class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+              class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-2">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-0.5">Costo Unit. (CLP)</label>
-            <input type="number" min="0" step="50" value="${unitCost}" oninput="updateHardwareField(${index}, 'costo_unitario_clp', parseInt(this.value) || 0)"
-              class="w-full tabular-nums rounded-sm border border-slate-300 dark:border-[#242933] bg-white dark:bg-[#0B0D10] px-2 py-1 text-xs text-slate-900 dark:text-[#F3F4F6] focus:border-amber-500 focus:outline-none">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-0.5">Costo Unit. (CLP)</label>
+            <input type="number" min="0" step="0" value="${unitCost}" oninput="updateHardwareField(${index}, 'costo_unitario_clp', parseInt(this.value) || 0)"
+              class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
 
           <div class="sm:col-span-1 flex items-center h-7">
-            <label class="inline-flex items-center gap-1 cursor-pointer text-[10px] text-slate-700 dark:text-slate-300 select-none" title="Aplica margen de taller (+${Math.round(PRODUCTION_MARGIN_PERCENT)}%)">
+            <label class="inline-flex items-center gap-1 cursor-pointer text-[10px] text-[var(--text)] select-none" title="Aplica margen de taller (+${Math.round(rates.margen_produccion)}%)">
               <input type="checkbox" ${aplicarMargen ? 'checked' : ''} onchange="updateHardwareField(${index}, 'aplicar_margen', this.checked)"
-                class="rounded-none border-slate-300 text-amber-500 focus:ring-amber-500">
-              <span class="tabular-nums">+${Math.round(PRODUCTION_MARGIN_PERCENT)}%</span>
+                class="rounded border-[var(--border)] text-[var(--accent)] focus:ring-[var(--accent)]">
+              <span class="tabular-nums">+${Math.round(rates.margen_produccion)}%</span>
             </label>
           </div>
 
           <div class="sm:col-span-2 text-right">
-            <span class="block text-[9px] uppercase font-bold text-slate-400">Subtotal</span>
-            <span class="text-xs font-bold tabular-nums text-slate-900 dark:text-white">$${subtotalNeto.toLocaleString('es-CL')}</span>
+            <span class="block text-[9px] uppercase font-bold text-[var(--muted)]">Subtotal</span>
+            <span id="hw-subtotal-${index}" class="text-xs font-bold tabular-nums text-[var(--text)]">$${subtotalNeto.toLocaleString('es-CL')}</span>
           </div>
         </div>
       `;
@@ -706,12 +775,14 @@
       aplicar_margen: true
     });
     renderHardware();
+    recalcularTelemetria();
     triggerRecalculate();
   }
 
   function removeHardwareRow(index) {
     hardwareState.splice(index, 1);
     renderHardware();
+    recalcularTelemetria();
     triggerRecalculate();
   }
 
@@ -719,13 +790,410 @@
     if (hardwareState[index]) {
       hardwareState[index][field] = value;
       document.getElementById('hardware_json').value = JSON.stringify(hardwareState);
-      renderHardware();
+
+      const qty = parseInt(hardwareState[index].cantidad) || 1;
+      const unitCost = parseInt(hardwareState[index].costo_unitario_clp) || 0;
+      const aplicarMargen = hardwareState[index].aplicar_margen !== false;
+      const rates = window.GENERAL_RATES || { margen_produccion: 30 };
+      const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100.0)) : 1.0;
+      const unitPrice = Math.round(unitCost * margenFactor);
+      const subtotalNeto = unitPrice * qty;
+
+      const subtotalEl = document.getElementById(`hw-subtotal-${index}`);
+      if (subtotalEl) {
+        subtotalEl.textContent = `$${subtotalNeto.toLocaleString('es-CL')}`;
+      }
+
+      recalcularTelemetria();
       triggerRecalculate();
     }
   }
 
+  // =========================================================================
+  // Motor de Telemetría Dinámico Client-Side (Cálculo Inmediato con 0ms de Latencia)
+  // =========================================================================
+  function formatCLP(val) {
+    return '$' + Math.round(val || 0).toLocaleString('es-CL');
+  }
+
+  function getQuantityDiscountPercent(qty) {
+    if (qty >= 50) return 20.0;
+    if (qty >= 20) return 15.0;
+    if (qty >= 10) return 10.0;
+    if (qty >= 5) return 5.0;
+    return 0.0;
+  }
+
+  function recalcularTelemetria() {
+    const summaryCard = document.getElementById('summary-card');
+    if (!summaryCard) return;
+
+    const rates = window.GENERAL_RATES || {
+      tarifa_hora_maquina: 1000,
+      tarifa_hora_cad: 6000,
+      margen_produccion: 40,
+      merma_material: 10,
+      tasa_iva: 19
+    };
+
+    const servicioEl = document.getElementById('servicio_tipo');
+    const horasCADEl = document.getElementById('horas_diseno_cad');
+    const urgenciaEl = document.getElementById('urgencia');
+    const entregaEl = document.getElementById('metodo_entrega');
+    const ajusteEl = document.getElementById('ajuste_manual');
+    const ivaEl = document.getElementById('aplica_iva');
+
+    const servicioTipo = servicioEl ? servicioEl.value : "Solo impresión 3D";
+    const horasCAD = horasCADEl ? (parseFloat(horasCADEl.value) || 0) : 0;
+    const urgencia = urgenciaEl ? urgenciaEl.value : "Normal";
+    const entrega = entregaEl ? entregaEl.value : "Retiro en taller (Buin)";
+    const ajusteManual = ajusteEl ? (parseFloat(ajusteEl.value) || 0) : 0;
+    const aplicaIVA = ivaEl ? ivaEl.value : "Sin IVA";
+
+    const serviceSpec = (window.CATALOG_SERVICES && window.CATALOG_SERVICES[servicioTipo]) || { includes_printing: true, includes_design: false };
+    const urgencySpec = (window.CATALOG_URGENCIES && window.CATALOG_URGENCIES[urgencia]) || { surcharge_percent: 0, estimated_turnaround: "3 a 5 días hábiles" };
+    const deliverySpec = (window.CATALOG_DELIVERIES && window.CATALOG_DELIVERIES[entrega]) || { packaging_cost: 0 };
+
+    // 1. Mapeo de materiales y postprocesos
+    const materialsMap = {};
+    (window.CATALOG_MATERIALS || []).forEach(m => { materialsMap[m.name] = m; });
+    const postMap = {};
+    (window.CATALOG_POST_PROCS || []).forEach(p => { postMap[p.name] = p; });
+
+    // 2. Acumuladores de piezas 3D
+    let totalPiezasUnidades = 0;
+    let pesoTotalGramos = 0;
+    let tiempoTotalHoras = 0;
+    let subtotalPiezasNeto = 0;
+    const partsBreakdowns = [];
+
+    partsState.forEach((part, index) => {
+      const qty = Math.max(1, parseInt(part.cantidad) || 1);
+      const gramos = Math.max(0, parseFloat(part.gramos_por_pieza) || 0);
+      const horas = Math.max(0, parseFloat(part.horas_impresion_por_pieza) || 0);
+      const mat = materialsMap[part.material] || { cost: 16000, difficulty: 1.0 };
+      const post = postMap[part.post_proceso] || { cost: 0 };
+
+      const costoFilamentoBruto = (gramos / 1000.0) * mat.cost;
+      const costoFilamentoConMerma = costoFilamentoBruto * (1 + (rates.merma_material / 100.0));
+      const costoMaterialPonderado = costoFilamentoConMerma * (mat.difficulty || 1.0);
+      const costoMaquina = horas * rates.tarifa_hora_maquina;
+
+      const unitProdCost = Math.round(costoMaterialPonderado + costoMaquina);
+      const unitBasePrintPrice = Math.round(unitProdCost * (1 + (rates.margen_produccion / 100.0)));
+
+      const discPct = getQuantityDiscountPercent(qty);
+      const subtotalBruto = unitBasePrintPrice * qty;
+      const discAmount = Math.round(subtotalBruto * (discPct / 100.0));
+      const precioImpresionNetoTotal = subtotalBruto - discAmount;
+
+      const costoPostProcesoTotal = Math.round((post.cost || 0) * qty);
+      const subtotalPiezaNeto = precioImpresionNetoTotal + costoPostProcesoTotal;
+
+      const pesoSubtotal = gramos * qty;
+      const tiempoSubtotal = horas * qty;
+
+      totalPiezasUnidades += qty;
+      pesoTotalGramos += pesoSubtotal;
+      tiempoTotalHoras += tiempoSubtotal;
+      subtotalPiezasNeto += subtotalPiezaNeto;
+
+      partsBreakdowns.push({
+        index: index + 1,
+        nombre: part.nombre_pieza || "Pieza sin nombre",
+        material: part.material,
+        cantidad: qty,
+        descuentoPct: discPct,
+        costoUnitario: unitProdCost,
+        subtotalNeto: subtotalPiezaNeto
+      });
+    });
+
+    // 3. Hardware e Insumos
+    let subtotalHardwareNeto = 0;
+    const hardwareBreakdowns = [];
+
+    hardwareState.forEach((hw, index) => {
+      if (hw.nombre_insumo && hw.nombre_insumo.trim()) {
+        const qty = Math.max(1, parseInt(hw.cantidad) || 1);
+        const unitCost = Math.max(0, parseInt(hw.costo_unitario_clp) || 0);
+        const aplicarMargen = hw.aplicar_margen !== false;
+        const margenFactor = aplicarMargen ? (1 + (rates.margen_produccion / 100.0)) : 1.0;
+        const unitSalePrice = Math.round(unitCost * margenFactor);
+        const subtotalNeto = unitSalePrice * qty;
+
+        subtotalHardwareNeto += subtotalNeto;
+        hardwareBreakdowns.push({
+          index: index + 1,
+          nombre: hw.nombre_insumo,
+          cantidad: qty,
+          precioUnitario: unitSalePrice,
+          subtotalNeto: subtotalNeto
+        });
+      }
+    });
+
+    // 4. Modificadores y Totales
+    const subtotalCADNeto = serviceSpec.includes_design ? Math.round(horasCAD * rates.tarifa_hora_cad) : 0;
+    const subtotalOperacional = subtotalPiezasNeto + subtotalCADNeto + subtotalHardwareNeto;
+    const recargoUrgenciaCLP = Math.round(subtotalOperacional * (urgencySpec.surcharge_percent / 100.0));
+    const embalajeCLP = Math.round(deliverySpec.packaging_cost || 0);
+
+    const totalNeto = subtotalOperacional + recargoUrgenciaCLP + embalajeCLP + ajusteManual;
+    const ivaCLP = (aplicaIVA === "Con IVA") ? Math.round(totalNeto * (rates.tasa_iva / 100.0)) : 0;
+    const totalFinal = totalNeto + ivaCLP;
+    const plazoEstimado = urgencySpec.estimated_turnaround || "3 a 5 días hábiles";
+
+    // 5. HTML Listado de Piezas
+    const partsListHTML = partsBreakdowns.map(it => `
+      <div class="py-1.5 flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-[var(--text)] truncate text-[11px]" title="${escapeHtml(it.nombre)}">
+            <span class="text-[10px] text-[var(--muted)]">[${it.index}]</span> ${escapeHtml(it.nombre)}
+          </div>
+          <div class="text-[10px] text-[var(--muted)] tabular-nums">
+            ${it.cantidad}x • ${escapeHtml(it.material)}
+            ${it.descuentoPct > 0 ? `<span class="text-[var(--warn)] font-bold">(-${Math.round(it.descuentoPct)}%)</span>` : ''}
+          </div>
+        </div>
+        <div class="text-right shrink-0">
+          <span class="font-bold tabular-nums text-[var(--text)]">${formatCLP(it.subtotalNeto)}</span>
+          <div class="text-[9px] text-[var(--muted)] tabular-nums">~${formatCLP(it.costoUnitario)}/u</div>
+        </div>
+      </div>
+    `).join('');
+
+    // 6. HTML Listado Hardware
+    let hardwareSectionHTML = '';
+    if (hardwareBreakdowns.length > 0) {
+      const hwItemsHTML = hardwareBreakdowns.map(hw => `
+        <div class="py-1.5 flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-[var(--text)] truncate text-[11px]" title="${escapeHtml(hw.nombre)}">
+              <span class="text-[10px] text-[var(--warn)]">[HW-${hw.index}]</span> ${escapeHtml(hw.nombre)}
+            </div>
+            <div class="text-[10px] text-[var(--muted)] tabular-nums">
+              ${hw.cantidad} un. • ${formatCLP(hw.precioUnitario)}/u
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <span class="font-bold tabular-nums text-[var(--text)]">${formatCLP(hw.subtotalNeto)}</span>
+          </div>
+        </div>
+      `).join('');
+
+      hardwareSectionHTML = `
+        <div>
+          <div class="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider text-[var(--warn)] pb-1 border-b border-[var(--border)]">
+            <span>HARDWARE & INSUMOS (${hardwareBreakdowns.length})</span>
+            <span>SUBTOTAL</span>
+          </div>
+          <div class="divide-y divide-[var(--border)] max-h-32 overflow-y-auto pr-0.5">
+            ${hwItemsHTML}
+          </div>
+          <div class="flex justify-between items-center py-1 px-2 mt-1 rounded bg-[var(--soft)] font-bold text-[var(--text)] border border-[var(--border)]">
+            <span class="text-[10px] uppercase tracking-wider text-[var(--muted)]">Subtotal Hardware:</span>
+            <span class="tabular-nums">${formatCLP(subtotalHardwareNeto)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 7. Modificadores
+    let cadRowHTML = '';
+    if (subtotalCADNeto > 0) {
+      cadRowHTML = `
+        <div class="flex justify-between items-center py-0.5 border-b border-[var(--border)]">
+          <span class="text-[var(--muted)]">Ingeniería CAD:</span>
+          <span class="font-bold tabular-nums text-[var(--text)]">${formatCLP(subtotalCADNeto)}</span>
+        </div>
+      `;
+    }
+
+    let urgenciaRowHTML = '';
+    if (recargoUrgenciaCLP > 0) {
+      urgenciaRowHTML = `
+        <div class="flex justify-between items-center py-0.5 text-[var(--bad)] border-b border-[var(--border)] font-semibold">
+          <span>Urgencia (${Math.round(urgencySpec.surcharge_percent)}%):</span>
+          <span class="tabular-nums">+${formatCLP(recargoUrgenciaCLP)}</span>
+        </div>
+      `;
+    }
+
+    let embalajeRowHTML = '';
+    if (embalajeCLP > 0) {
+      embalajeRowHTML = `
+        <div class="flex justify-between items-center py-0.5 border-b border-[var(--border)]">
+          <span class="text-[var(--muted)]">Embalaje / Despacho:</span>
+          <span class="font-bold tabular-nums text-[var(--text)]">${formatCLP(embalajeCLP)}</span>
+        </div>
+      `;
+    }
+
+    let ajusteRowHTML = '';
+    if (ajusteManual !== 0) {
+      const colorClass = ajusteManual > 0 ? 'text-[var(--good)]' : 'text-[var(--warn)]';
+      ajusteRowHTML = `
+        <div class="flex justify-between items-center py-0.5 border-b border-[var(--border)]">
+          <span class="text-[var(--muted)]">Ajuste Manual:</span>
+          <span class="font-bold tabular-nums ${colorClass}">${formatCLP(ajusteManual)}</span>
+        </div>
+      `;
+    }
+
+    // 8. Actualizar #summary-card
+    summaryCard.innerHTML = `
+      <!-- Encabezado de la Ficha Técnica / Estado de Sincronización -->
+      <div class="panel-header">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2 h-2 rounded-full bg-[var(--good)] animate-pulse"></span>
+          <span class="panel-title text-[11px] uppercase tracking-wider">
+            BOM_TELEMETRY // LEDGER
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-[var(--soft)] text-[var(--good)] border border-[var(--border)]">
+            <span class="w-1.5 h-1.5 bg-[var(--good)] rounded-full animate-ping"></span>
+            LIVE_CALC
+          </span>
+          <span class="pill neutral text-[9px] uppercase tracking-wider font-mono">
+            CLP ($)
+          </span>
+        </div>
+      </div>
+
+      <!-- Panel de Total Cotización -->
+      <div class="p-3.5 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] relative border-t-3 border-t-[var(--accent)] shadow-sm">
+        <div class="flex items-center justify-between text-[10px] text-[var(--muted)] uppercase tracking-widest pb-1 border-b border-[var(--border)]">
+          <span>TOTAL GENERAL ESTIMADO</span>
+          <span class="pill font-bold text-[9px] ${aplicaIVA === 'Con IVA' ? 'good' : 'neutral'}">
+            ${escapeHtml(aplicaIVA)}
+          </span>
+        </div>
+
+        <div class="py-2">
+          <span id="display-total-price" class="text-3xl sm:text-4xl font-extrabold tracking-tight tabular-nums text-[var(--accent)] select-all">
+            ${formatCLP(totalFinal)}
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border)] text-[11px] tabular-nums text-[var(--text)]">
+          <div>
+            <span class="block text-[9px] uppercase text-[var(--muted)] font-semibold">Subtotal Neto</span>
+            <span class="font-bold">${formatCLP(totalNeto)}</span>
+          </div>
+          <div class="text-right">
+            <span class="block text-[9px] uppercase text-[var(--muted)] font-semibold">IVA (${Math.round(rates.tasa_iva)}%)</span>
+            <span class="font-bold">${formatCLP(ivaCLP)}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 mt-2 border-t border-[var(--border)] text-[10px] text-[var(--muted)]">
+          <span>Plazo: <b class="text-[var(--text)]">${escapeHtml(plazoEstimado)}</b></span>
+          <span>Unidades: <b class="text-[var(--accent)] tabular-nums">${totalPiezasUnidades} un.</b></span>
+        </div>
+      </div>
+
+      <!-- Métricas Físicas Agregadas de Taller -->
+      <div class="grid grid-cols-2 gap-2 my-3">
+        <div class="p-2 rounded bg-[var(--soft)] border border-[var(--border)]">
+          <div class="flex items-center gap-1 text-[9px] uppercase tracking-wider text-[var(--muted)]">
+            <svg class="w-3 h-3 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span>MASA FILAMENTO</span>
+          </div>
+          <div class="text-sm font-bold tabular-nums text-[var(--text)] mt-0.5">
+            ~${pesoTotalGramos.toFixed(1)} <span class="text-[10px] font-normal text-[var(--muted)]">g</span>
+          </div>
+        </div>
+
+        <div class="p-2 rounded bg-[var(--soft)] border border-[var(--border)]">
+          <div class="flex items-center gap-1 text-[9px] uppercase tracking-wider text-[var(--muted)]">
+            <svg class="w-3 h-3 text-[var(--warn)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>TIEMPO MÁQUINA</span>
+          </div>
+          <div class="text-sm font-bold tabular-nums text-[var(--text)] mt-0.5">
+            ~${tiempoTotalHoras.toFixed(1)} <span class="text-[10px] font-normal text-[var(--muted)]">h</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bill of Materials (BOM) Itemizado -->
+      <div class="space-y-3">
+        
+        <!-- Partidas de Fabricación 3D -->
+        <div>
+          <div class="flex items-center justify-between text-[10px] uppercase font-bold tracking-wider text-[var(--muted)] pb-1 border-b border-[var(--border)]">
+            <span>PARTIDAS FABRICACIÓN 3D (${partsBreakdowns.length})</span>
+            <span>SUBTOTAL</span>
+          </div>
+
+          <div class="divide-y divide-[var(--border)] max-h-44 overflow-y-auto pr-0.5">
+            ${partsListHTML}
+          </div>
+
+          <div class="flex justify-between items-center py-1 px-2 mt-1 rounded bg-[var(--soft)] font-bold text-[var(--text)] border border-[var(--border)]">
+            <span class="text-[10px] uppercase tracking-wider text-[var(--muted)]">Subtotal Piezas Neto:</span>
+            <span class="tabular-nums text-[var(--accent)]">${formatCLP(subtotalPiezasNeto)}</span>
+          </div>
+        </div>
+
+        <!-- Partidas de Hardware e Insumos -->
+        ${hardwareSectionHTML}
+
+        <!-- Modificadores Globales y Despacho -->
+        <div class="pt-1">
+          <div class="text-[10px] uppercase font-bold tracking-wider text-[var(--muted)] pb-1 border-b border-[var(--border)]">
+            MODIFICADORES DE SERVICIO & DESPACHO
+          </div>
+
+          <div class="space-y-1 pt-1 text-[11px]">
+            ${cadRowHTML}
+            ${urgenciaRowHTML}
+            ${embalajeRowHTML}
+            ${ajusteRowHTML}
+
+            <div class="flex justify-between items-center py-1.5 px-2 mt-2 rounded bg-[var(--soft)] font-bold text-[var(--text)] border border-[var(--border)]">
+              <span class="uppercase tracking-wider text-[10px]">TOTAL NETO ORDEN:</span>
+              <span class="tabular-nums text-xs">${formatCLP(totalNeto)}</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    `;
+
+    // 9. Sincronizar hidden inputs
+    const itemsJsonEl = document.getElementById('items_json');
+    if (itemsJsonEl) itemsJsonEl.value = JSON.stringify(partsState);
+
+    const hwJsonEl = document.getElementById('hardware_json');
+    if (hwJsonEl) hwJsonEl.value = JSON.stringify(hardwareState);
+  }
+
+  // Aliases globales
+  window.recalcularTelemetria = recalcularTelemetria;
+  window.updateTelemetryLedger = recalcularTelemetria;
+
+  function setupEventDelegation() {
+    const form = document.getElementById('quote-form') || document.getElementById('cotizador-form') || document.querySelector('form');
+    if (!form) return;
+
+    // Delegación de eventos input para campos dinámicos y globales
+    form.addEventListener('input', (event) => {
+      recalcularTelemetria();
+    });
+
+    // Delegación de eventos change para selects y checkboxes
+    form.addEventListener('change', (event) => {
+      recalcularTelemetria();
+    });
+  }
+
   function triggerRecalculate() {
-    htmx.trigger(document.body, 'recalculate');
+    recalcularTelemetria();
+    if (window.htmx) {
+      htmx.trigger(document.body, 'recalculate');
+    }
   }
 
   function escapeHtml(text) {
@@ -807,7 +1275,6 @@
         estimatedHours = 1.2;
       }
 
-      // Si existe una sola pieza por defecto ("Pieza 1" o sin nombre), sobrescribir; sino agregar nueva
       if (partsState.length === 1 && (partsState[0].nombre_pieza === "Pieza 1" || !partsState[0].nombre_pieza)) {
         partsState[0].nombre_pieza = baseName;
         partsState[0].gramos_por_pieza = estimatedGrams;
@@ -822,13 +1289,13 @@
       }
 
       loadedCards.push(`
-        <div class="flex items-center justify-between py-1 border-b border-[#242933] last:border-0">
+        <div class="flex items-center justify-between py-1 border-b border-[var(--border)] last:border-0">
           <div class="flex items-center gap-2">
-            <span class="px-1 py-0.2 rounded-none text-[9px] font-bold bg-[#181C24] text-cyan-400 border border-[#242933] uppercase">${extension}</span>
-            <span class="font-bold text-slate-900 dark:text-white">${escapeHtml(file.name)}</span>
-            <span class="text-slate-500">(${sizeDisplay})</span>
+            <span class="pill font-mono text-[9px] font-bold neutral uppercase">${extension}</span>
+            <span class="font-bold text-[var(--text)]">${escapeHtml(file.name)}</span>
+            <span class="text-[var(--muted)]">(${sizeDisplay})</span>
           </div>
-          <span class="text-emerald-500 font-bold text-[10px]">✓ GEOMETRÍA AÑADIDA (~${estimatedGrams}g | ~${estimatedHours}h)</span>
+          <span class="text-[var(--good)] font-bold text-[10px]">✓ GEOMETRÍA AÑADIDA (~${estimatedGrams}g | ~${estimatedHours}h)</span>
         </div>
       `);
 
@@ -837,12 +1304,12 @@
 
     if (processedCount > 0 && feedbackPanel) {
       feedbackPanel.innerHTML = `
-        <div class="flex items-center justify-between pb-1 mb-1 border-b border-cyan-500/30">
-          <span class="font-bold uppercase tracking-wider text-cyan-400 text-[10px] flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 bg-emerald-500 animate-pulse"></span>
+        <div class="flex items-center justify-between pb-1 mb-1 border-b border-[var(--border)]">
+          <span class="font-bold uppercase tracking-wider text-[var(--accent)] text-[10px] flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-[var(--good)] animate-pulse"></span>
             PROCESAMIENTO CAD: ${processedCount} ${processedCount === 1 ? 'MODELO DETECTADO' : 'MODELOS DETECTADOS'}
           </span>
-          <span class="text-[9px] text-slate-500">Parámetros transferidos a la cola de impresión</span>
+          <span class="text-[9px] text-[var(--muted)]">Parámetros transferidos a la cola de impresión</span>
         </div>
         <div class="space-y-0.5">
           ${loadedCards.join('')}
@@ -860,6 +1327,8 @@
     renderParts();
     renderHardware();
     setupDropzone();
+    setupEventDelegation();
+    recalcularTelemetria();
   });
 </script>
 {% endblock %}

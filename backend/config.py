@@ -3,6 +3,7 @@ Módulo de Configuración Central para matriz3dlab.
 Carga variables de entorno utilizando Pydantic BaseSettings siguiendo los principios de 12-factor app.
 """
 
+from typing import Optional
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,16 +20,16 @@ class Settings(BaseSettings):
     APP_NAME: str = "matriz3dlab"
     APP_ENV: str = "production"
     APP_HOST: str = "0.0.0.0"
-    APP_PORT: int = 8000
+    APP_PORT: int = 8001
     DEBUG: bool = False
 
-    # Configuración de Base de Datos (PostgreSQL por defecto, SQLite soportado)
-    POSTGRES_DB: str = "matriz3dlab_db"
-    POSTGRES_USER: str = "matriz_admin"
-    POSTGRES_PASSWORD: str = "matriz_secret"
+    # Configuración de Base de Datos
+    POSTGRES_DB: Optional[str] = None
+    POSTGRES_USER: Optional[str] = None
+    POSTGRES_PASSWORD: Optional[str] = None
     DB_HOST: str = "db"
     DB_PORT: int = 5432
-    DATABASE_URL: str = "postgresql://matriz_admin:matriz_secret@db:5432/matriz3dlab_db"
+    DATABASE_URL: Optional[str] = None
 
     # Directorios persistentes
     LOGS_DIR: str = "./logs"
@@ -41,11 +42,21 @@ class Settings(BaseSettings):
     DEFAULT_QUOTE_VALIDITY_DAYS: int = 7
 
     def get_database_url(self) -> str:
-        """Devuelve la URL adecuada asegurando compatibilidad con PostgreSQL y SQLite."""
-        url = self.DATABASE_URL
+        """
+        Devuelve la URL adecuada asegurando compatibilidad con PostgreSQL y SQLite.
+        Si DATABASE_URL no se especifica explícitamente, se construye dinámicamente
+        desde las variables de conexión o se utiliza SQLite local como fallback seguro.
+        """
+        if self.DATABASE_URL:
+            url = self.DATABASE_URL
+        elif self.POSTGRES_USER and self.POSTGRES_PASSWORD and self.POSTGRES_DB:
+            url = f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.POSTGRES_DB}"
+        else:
+            url = "sqlite:///./data/matriz3dlab.db"
+
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+psycopg2://", 1)
-        elif url.startswith("postgresql://"):
+        elif url.startswith("postgresql://") and not url.startswith("postgresql+psycopg2://"):
             url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
         elif url.startswith("sqlite"):
             db_path_str = url.replace("sqlite:///", "")
@@ -62,4 +73,3 @@ class Settings(BaseSettings):
 
 settings = Settings()
 settings.ensure_directories()
-

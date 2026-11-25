@@ -21,11 +21,7 @@ from reportlab.lib.units import cm
 from backend.config import settings
 from backend.models.quote import Cotizacion
 from backend.logger import logger
-
-
-def format_clp(amount: float) -> str:
-    """Formatea un monto numérico en formato CLP legible ($X.XXX)."""
-    return f"${int(round(amount)):,}".replace(",", ".")
+from backend.services.pdf_styles import format_clp, get_pdf_palette, get_pdf_styles
 
 
 class PDFQuoteGenerator:
@@ -48,14 +44,15 @@ class PDFQuoteGenerator:
 
         buffer = io.BytesIO()
 
-        # Paleta de colores corporativa
-        c_primary = colors.HexColor("#0F172A")    # Slate 900
-        c_brand = colors.HexColor("#2563EB")      # Blue 600
-        c_accent = colors.HexColor("#0EA5E9")     # Sky 500
-        c_dark = colors.HexColor("#1E293B")       # Slate 800
-        c_muted = colors.HexColor("#64748B")      # Slate 500
-        c_light_bg = colors.HexColor("#F8FAFC")   # Slate 50
-        c_border = colors.HexColor("#CBD5E1")     # Slate 300
+        # Paleta y estilos modulares
+        palette = get_pdf_palette()
+        c_primary = palette["primary"]
+        c_brand = palette["brand"]
+        c_accent = palette["accent"]
+        c_dark = palette["dark"]
+        c_muted = palette["muted"]
+        c_light_bg = palette["light_bg"]
+        c_border = palette["border"]
 
         doc = SimpleDocTemplate(
             buffer,
@@ -66,76 +63,17 @@ class PDFQuoteGenerator:
             bottomMargin=1.5 * cm
         )
 
-        styles = getSampleStyleSheet()
-
-        title_style = ParagraphStyle(
-            "DocTitle",
-            parent=styles["Normal"],
-            fontName="Helvetica-Bold",
-            fontSize=18,
-            leading=22,
-            textColor=c_primary
-        )
-
-        badge_style = ParagraphStyle(
-            "BadgeStyle",
-            parent=styles["Normal"],
-            fontName="Helvetica-Bold",
-            fontSize=12,
-            leading=16,
-            textColor=c_brand,
-            alignment=2
-        )
-
-        section_heading = ParagraphStyle(
-            "SectionHeading",
-            parent=styles["Normal"],
-            fontName="Helvetica-Bold",
-            fontSize=10,
-            leading=14,
-            textColor=c_brand,
-            spaceAfter=4
-        )
-
-        body_style = ParagraphStyle(
-            "Body",
-            parent=styles["Normal"],
-            fontName="Helvetica",
-            fontSize=8.5,
-            leading=12,
-            textColor=c_dark
-        )
-
-        body_bold = ParagraphStyle(
-            "BodyBold",
-            parent=styles["Normal"],
-            fontName="Helvetica-Bold",
-            fontSize=8.5,
-            leading=12,
-            textColor=c_dark
-        )
-
-        right_style = ParagraphStyle(
-            "Right",
-            parent=styles["Normal"],
-            fontName="Helvetica",
-            fontSize=8.5,
-            leading=12,
-            textColor=c_dark,
-            alignment=2
-        )
-
-        right_bold = ParagraphStyle(
-            "RightBold",
-            parent=styles["Normal"],
-            fontName="Helvetica-Bold",
-            fontSize=8.5,
-            leading=12,
-            textColor=c_primary,
-            alignment=2
-        )
+        p_styles = get_pdf_styles(palette)
+        title_style = p_styles["title"]
+        badge_style = p_styles["badge"]
+        section_heading = p_styles["section_heading"]
+        body_style = p_styles["body"]
+        body_bold = p_styles["body_bold"]
+        right_style = p_styles["right"]
+        right_bold = p_styles["right_bold"]
 
         elements = []
+
 
         # 1. Cabecera Corporativa
         header_table_data = [

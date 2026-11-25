@@ -83,7 +83,11 @@ class Cotizacion(Base):
     total_final = Column(Float, nullable=False, default=0.0)
     final_total = synonym("total_final")
 
-    # 5. Fechas de Auditoría
+    # 5. Cierre Real de Producción (Liquidación de Costos Reales)
+    horas_diseno_cad_reales = Column(Float, nullable=True, default=None)
+    costo_envio_embalaje_real_clp = Column(Integer, nullable=True, default=None)
+
+    # 6. Fechas de Auditoría
     created_at = Column(DateTime, default=get_utc_now, nullable=False)
     updated_at = Column(DateTime, default=get_utc_now, onupdate=get_utc_now, nullable=False)
 
@@ -138,10 +142,53 @@ class Cotizacion(Base):
         return sum(int(g.monto or 0) for g in (self.gastos or []))
 
     @property
+    def horas_cad_reales_efectivas(self) -> float:
+        """Horas reales de modelado CAD o fallback a las estimadas."""
+        if self.horas_diseno_cad_reales is not None:
+            return round(float(self.horas_diseno_cad_reales), 2)
+        return round(float(self.horas_diseno_cad or 0.0), 2)
+
+    @property
+    def costo_embalaje_real_efectivo(self) -> int:
+        """Costo real incurrido en embalaje o flete, o fallback al estimado."""
+        if self.costo_envio_embalaje_real_clp is not None:
+            return int(self.costo_envio_embalaje_real_clp)
+        return int(round(self.embalaje_clp or 0))
+
+    @property
+    def tiene_cierre_real(self) -> bool:
+        """Indica si la orden tiene métricas reales de producción registradas."""
+        if self.horas_diseno_cad_reales is not None or self.costo_envio_embalaje_real_clp is not None:
+            return True
+        for it in (self.items or []):
+            if it.gramos_reales_totales is not None or it.horas_impresion_reales_totales is not None:
+                return True
+        return False
+
+    @property
+    def costo_real_produccion(self) -> int:
+        """
+        Costo real de producción acumulado:
+        Filamento Real + Máquina Real + Hardware Real + Embalaje Real.
+        """
+        costo_mat = sum(it.costo_material_real for it in (self.items or []))
+        tarifa_maq = float(self.tarifa_hora_maquina or 1000.0)
+        costo_maq = sum(it.horas_impresion_reales_efectivas * tarifa_maq for it in (self.items or []))
+        costo_hw = sum(int(hw.costo_unitario_clp or 0) * int(hw.cantidad or 1) for hw in (self.hardware_items or []))
+        costo_emb = self.costo_embalaje_real_efectivo
+        return int(round(costo_mat + costo_maq + costo_hw + costo_emb))
+
+    @property
     def ganancia_real_neta(self) -> int:
-        """Ganancia real neta = Total Neto Cobrado - (Costo Teórico Producción + Gastos Adicionales Reales)."""
+        """
+        Ganancia real neta líquida = Total Neto Cobrado - (Costo Real Producción + Gastos Adicionales Reales).
+        Si no hay cierre real cargado aún, se calcula sobre el costo teórico presupuestado.
+        """
         neto_cobrado = float(self.total_neto or 0.0)
-        return int(round(neto_cobrado - (self.costo_teorico_produccion + self.total_gastos_reales)))
+        costo_prod = self.costo_real_produccion if self.tiene_cierre_real else (
+            self.costo_teorico_produccion + int(round(self.embalaje_clp or 0))
+        )
+        return int(round(neto_cobrado - (costo_prod + self.total_gastos_reales)))
 
     @property
     def margen_real_efectivo(self) -> float:
@@ -150,6 +197,12 @@ class Cotizacion(Base):
         if neto_cobrado <= 0:
             return 0.0
         return round((float(self.ganancia_real_neta) / neto_cobrado) * 100.0, 1)
+
+    @property
+    def reconciliation(self) -> dict:
+        """Resumen completo de conciliación estimado vs. real para vistas y plantillas."""
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.calculate_reconciliation(self)
 
     # --- Propiedades de compatibilidad hacia atrás ---
     @property
@@ -258,6 +311,10 @@ class CotizacionItem(Base):
     costo_post_proceso_total = Column(Float, nullable=False, default=0.0)
     subtotal_pieza_neto = Column(Float, nullable=False, default=0.0)
 
+    # Métricas reales de consumo (Cierre Real de Producción)
+    gramos_reales_totales = Column(Float, nullable=True, default=None)
+    horas_impresion_reales_totales = Column(Float, nullable=True, default=None)
+
     # Relación inversa
     cotizacion = relationship("Cotizacion", back_populates="items")
 
@@ -270,6 +327,29 @@ class CotizacionItem(Base):
     def tiempo_subtotal_horas(self) -> float:
         """Tiempo total acumulado para la cantidad de piezas."""
         return round((self.horas_impresion_por_pieza or 0.0) * (self.cantidad or 1), 2)
+
+    @property
+    def gramos_reales_efectivos(self) -> float:
+        """Gramos reales registrados o fallback al peso estimado total."""
+        if self.gramos_reales_totales is not None:
+            return round(float(self.gramos_reales_totales), 2)
+        return self.peso_subtotal_gramos
+
+    @property
+    def horas_impresion_reales_efectivas(self) -> float:
+        """Horas reales de máquina registradas o fallback al tiempo estimado total."""
+        if self.horas_impresion_reales_totales is not None:
+            return round(float(self.horas_impresion_reales_totales), 2)
+        return self.tiempo_subtotal_horas
+
+    @property
+    def costo_material_real(self) -> float:
+        """
+        Costo real de filamento consumido: (gramos_reales / 1000) * precio_kg.
+        No aplica factor de dificultad ni merma porcentual nuevamente porque
+        los gramos reales ya reflejan el filamento físico efectivamente gastado.
+        """
+        return round((self.gramos_reales_efectivos / 1000.0) * (self.material_cost_per_kg or 15000.0), 2)
 
     def __repr__(self) -> str:
         return f"<CotizacionItem #{self.id} '{self.nombre_pieza}' x{self.cantidad} ({self.material})>"
@@ -301,33 +381,11 @@ class CotizacionHardware(Base):
         return f"<CotizacionHardware #{self.id} '{self.nombre_insumo}' x{self.cantidad} (${self.subtotal_neto_clp} CLP)>"
 
 
-class GastoCotizacion(Base):
-    """
-    Entidad de Gasto Real Adicional asociado a una cotización (generalmente en estado Entregada o Aprobada).
-    Permite auditar gastos reales (ferretería, insumos, fletes, comisiones o tercerización)
-    y conciliar la rentabilidad real neta vs la calculada inicialmente.
-    """
-
-    __tablename__ = "cotizacion_gastos"
-
-    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
-    cotizacion_id = Column(Integer, ForeignKey("cotizaciones.id", ondelete="CASCADE"), nullable=False, index=True)
-
-    # Categorías: Insumos adicionales / Ferretería, Comisión vendedor, Tercerización, Envíos / Fletes, Otros
-    categoria = Column(String(100), nullable=False, default="Otros")
-    descripcion = Column(String(250), nullable=False)
-    monto = Column(Integer, nullable=False, default=0)  # CLP
-    fecha = Column(DateTime, default=get_utc_now, nullable=False)
-
-    # Relación inversa
-    cotizacion = relationship("Cotizacion", back_populates="gastos")
-
-    def __repr__(self) -> str:
-        return f"<GastoCotizacion #{self.id} Cotiz #{self.cotizacion_id} [{self.categoria}]: ${self.monto} CLP>"
-
+# Importar y re-exportar GastoCotizacion desde submódulo modular
+from backend.models.expense import GastoCotizacion, QuoteExpense
 
 # Alias para compatibilidad de importaciones
 Quote = Cotizacion
 QuoteItem = CotizacionItem
 QuoteHardware = CotizacionHardware
-QuoteExpense = GastoCotizacion
+

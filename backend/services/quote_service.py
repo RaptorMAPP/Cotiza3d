@@ -476,31 +476,8 @@ class QuoteService:
     @classmethod
     def get_pipeline_metrics(cls, db: Session) -> Dict[str, Any]:
         """Calcula el resumen del embudo/flujo de cotizaciones agrupadas por estado."""
-        all_quotes = db.query(Cotizacion).all()
-        statuses = ["Borrador", "Emitida", "Aprobada", "Rechazada", "Entregada"]
-        metrics = {st: {"count": 0, "total": 0} for st in statuses}
-        total_monto_general = 0
-        total_cotizaciones = len(all_quotes)
-
-        for q in all_quotes:
-            st = q.estado if q.estado in metrics else "Emitida"
-            monto = int(round(q.total_final or 0))
-            metrics[st]["count"] += 1
-            metrics[st]["total"] += monto
-            total_monto_general += monto
-
-        aprobadas_entregadas = metrics["Aprobada"]["count"] + metrics["Entregada"]["count"]
-        emitidas = metrics["Emitida"]["count"]
-        base_decision = emitidas + aprobadas_entregadas + metrics["Rechazada"]["count"]
-        tasa_conversion = round((aprobadas_entregadas / base_decision * 100), 1) if base_decision > 0 else 0.0
-
-        return {
-            "statuses": metrics,
-            "total_cotizaciones": total_cotizaciones,
-            "total_monto_general": total_monto_general,
-            "aprobadas_entregadas": aprobadas_entregadas,
-            "tasa_conversion": tasa_conversion
-        }
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.get_pipeline_metrics(db)
 
     @classmethod
     def add_gasto(
@@ -516,33 +493,14 @@ class QuoteService:
         cotizacion = cls.get_by_id(db, quote_id)
         if not cotizacion:
             raise ValueError(f"Cotización #{quote_id} no encontrada.")
-
-        gasto = GastoCotizacion(
-            cotizacion_id=quote_id,
-            categoria=categoria.strip() if categoria else "Otros",
-            descripcion=descripcion.strip(),
-            monto=int(monto),
-            fecha=fecha or datetime.now(timezone.utc)
-        )
-        db.add(gasto)
-        db.commit()
-        db.refresh(gasto)
-        logger.info("Gasto registrado en cotización %s: %s - $%d CLP", cotizacion.correlativo, gasto.descripcion, gasto.monto)
-        return gasto
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.add_gasto(db, cotizacion, categoria, descripcion, monto, fecha)
 
     @classmethod
     def delete_gasto(cls, db: Session, quote_id: int, gasto_id: int) -> bool:
         """Elimina un gasto registrado."""
-        gasto = db.query(GastoCotizacion).filter(
-            GastoCotizacion.id == gasto_id,
-            GastoCotizacion.cotizacion_id == quote_id
-        ).first()
-        if gasto:
-            db.delete(gasto)
-            db.commit()
-            logger.info("Gasto #%d eliminado de cotización #%d.", gasto_id, quote_id)
-            return True
-        return False
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
+        return QuoteAnalyticsService.delete_gasto(db, quote_id, gasto_id)
 
     @classmethod
     def export_csv(
@@ -554,73 +512,7 @@ class QuoteService:
         date_to: Optional[str] = None
     ) -> str:
         """Exporta el historial de cotizaciones multi-pieza a CSV delimitado por punto y coma."""
+        from backend.services.quote_analytics_service import QuoteAnalyticsService
         quotes = cls.list_quotes(db, search=search, status=status, date_from=date_from, date_to=date_to, skip=0, limit=2000)
+        return QuoteAnalyticsService.export_csv(quotes)
 
-        output = io.StringIO()
-        writer = csv.writer(output, delimiter=";", quoting=csv.QUOTE_MINIMAL)
-
-        # Encabezados en español compatibles con Excel
-        writer.writerow([
-            "Folio Cotización",
-            "Fecha Emisión",
-            "Estado",
-            "Cliente",
-            "Contacto (IG/WhatsApp)",
-            "Correo",
-            "Ciudad",
-            "Tipo Servicio",
-            "N° Piezas Distintas",
-            "Total Unidades",
-            "N° Insumos Hardware",
-            "Peso Total (g)",
-            "Tiempo Impresión Total (h)",
-            "Horas CAD",
-            "Resumen de Piezas",
-            "Subtotal Piezas ($)",
-            "Subtotal Hardware ($)",
-            "Subtotal CAD ($)",
-            "Recargo Urgencia ($)",
-            "Embalaje / Despacho ($)",
-            "Ajuste Manual ($)",
-            "Subtotal Neto ($)",
-            "IVA ($)",
-            "Total Final CLP ($)",
-            "Modalidad IVA",
-            "Plazo Estimado"
-        ])
-
-        for q in quotes:
-            piezas_str = " | ".join(
-                [f"{it.nombre_pieza} ({it.cantidad}x {it.material})" for it in q.items]
-            ) if q.items else "Sin piezas"
-
-            writer.writerow([
-                q.correlativo,
-                q.created_at.strftime("%Y-%m-%d %H:%M"),
-                q.estado,
-                q.cliente_nombre,
-                q.cliente_contacto or "",
-                q.cliente_email or "",
-                q.cliente_ciudad or "",
-                q.servicio_tipo,
-                len(q.items),
-                q.total_piezas_unidades,
-                len(q.hardware_items or []),
-                f"{q.peso_total_gramos:.1f}",
-                f"{q.tiempo_total_horas:.1f}",
-                f"{q.horas_diseno_cad:.1f}",
-                piezas_str,
-                int(round(q.subtotal_piezas_neto)),
-                int(round(getattr(q, "subtotal_hardware_neto", 0.0) or 0.0)),
-                int(round(q.subtotal_cad_neto)),
-                int(round(q.recargo_urgencia_clp)),
-                int(round(q.embalaje_clp)),
-                int(round(q.ajuste_manual)),
-                int(round(q.total_neto)),
-                int(round(q.iva_clp)),
-                int(round(q.total_final)),
-                q.aplica_iva,
-                q.plazo_entrega_estimado
-            ])
-
-        return output.getvalue()
