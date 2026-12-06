@@ -1,9 +1,9 @@
 ---
 name: project-context
-description: Architecture, directory mapping, conventions, and exact operational commands for the matriz3dlab 3D printing workshop quotation platform.
+description: Architecture, directory mapping, conventions, and exact operational commands for the Cotiza3D 3D printing workshop quotation platform.
 ---
 ### System Purpose
-Web application for "matriz3dlab", a 3D printing and CAD engineering workshop in Buin, Chile. Handles multi-item quotation engineering, volume discounts, hardware/fasteners billing, real-time HTMX breakdown, and client-facing ReportLab PDF generation in Chilean Pesos (CLP).
+Web application for "Cotiza3D" (`https://github.com/RaptorMAPP/Cotiza3d`, Powered by Matriz DII), an open-source self-hosted 3D printing and CAD engineering workshop quotation platform. Handles multi-item quotation engineering, volume discounts, hardware/fasteners billing, geometric STL/3MF estimation, ES/EN i18n, real-time HTMX breakdown, and client-facing ReportLab PDF generation.
 
 ### Tech Stack
 - **Runtime & Framework:** Python 3.11 (`python:3.11-slim`), FastAPI (`>=0.110.0`), Uvicorn (`>=0.28.0`), Jinja2 (`>=3.1.3`), HTMX.

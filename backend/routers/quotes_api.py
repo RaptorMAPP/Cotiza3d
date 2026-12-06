@@ -1,9 +1,9 @@
 """
-Enrutador REST API para operaciones con cotizaciones multi-pieza en matriz3dlab.
+Enrutador REST API para operaciones con cotizaciones multi-pieza en Cotiza3D.
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -14,8 +14,10 @@ from backend.schemas.quote import (
     CotizacionStatusUpdate,
     CotizacionResponse
 )
+from backend.services.i18n import I18nService
 from backend.services.quote_service import QuoteService
 from backend.services.pdf_generator import PDFQuoteGenerator
+from backend.services.profile_service import ProfileService
 from backend.logger import logger
 
 api_router = APIRouter(prefix="/api/quotes", tags=["Cotizaciones API"])
@@ -97,7 +99,7 @@ def export_csv(
         date_from=date_from,
         date_to=date_to
     )
-    filename = f"cotizaciones_matriz3dlab_{datetime_now_str()}.csv"
+    filename = f"cotizaciones_cotiza3d_{datetime_now_str()}.csv"
     return Response(
         content=csv_content.encode("utf-8-sig"),  # BOM para apertura directa en Excel
         media_type="text/csv; charset=utf-8",
@@ -204,7 +206,12 @@ api_router.include_router(expenses_router)
     "/{quote_id}/pdf",
     summary="Generar y descargar documento PDF comercial de la cotización multi-pieza"
 )
-def download_quote_pdf(quote_id: int, db: Session = Depends(get_db)):
+def download_quote_pdf(
+    quote_id: int,
+    request: Request,
+    lang: Optional[str] = Query(None, description="Idioma del PDF: es o en"),
+    db: Session = Depends(get_db)
+):
     quote = QuoteService.get_by_id(db, quote_id)
     if not quote:
         raise HTTPException(
@@ -213,7 +220,9 @@ def download_quote_pdf(quote_id: int, db: Session = Depends(get_db)):
         )
 
     try:
-        pdf_bytes = PDFQuoteGenerator.generate_pdf_bytes(quote)
+        profile = ProfileService.get_active_profile(db)
+        resolved_lang = I18nService.normalize_lang(lang, I18nService.resolve_lang(request, profile.default_language))
+        pdf_bytes = PDFQuoteGenerator.generate_pdf_bytes(quote, lang=resolved_lang, profile=profile)
         filename = f"{quote.correlative}.pdf"
         return Response(
             content=pdf_bytes,

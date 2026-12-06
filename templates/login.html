@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-md mx-auto py-10 space-y-5">
+
+  <div class="panel border-t-4 border-t-[var(--accent)] space-y-4">
+    <div>
+      <span class="pill warn font-mono text-[10px] font-bold" data-i18n="login.badge">{{ tr('login.badge') }}</span>
+      <h1 class="text-xl font-extrabold text-[var(--text)] mt-1.5" data-i18n="login.title">{{ tr('login.title') }}</h1>
+      <p class="text-xs text-[var(--muted)] mt-0.5" data-i18n="login.subtitle">{{ tr('login.subtitle') }}</p>
+    </div>
+
+    {% if login_error %}
+    <div class="p-3 rounded bg-[var(--soft)] border border-[var(--bad)] border-l-4 text-xs text-[var(--bad)] font-semibold" data-i18n="login.error">
+      {{ tr('login.error') }}
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/login" class="space-y-3.5 text-xs">
+      <div>
+        <label for="login-email" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="login.email">
+          {{ tr('login.email') }}
+        </label>
+        <input type="email" id="login-email" name="email" required value="{{ profile.admin_email or '' }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <div>
+        <label for="login-password" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="login.password">
+          {{ tr('login.password') }}
+        </label>
+        <input type="password" id="login-password" name="password" required autofocus
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <button type="submit" class="w-full primary btn-primary py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer">
+        <span data-i18n="login.submit">{{ tr('login.submit') }}</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- Atribución Corporativa -->
+  <div class="text-center text-[11px] text-[var(--muted)] font-mono">
+    <span class="font-semibold text-[var(--text)]">Cotiza3D</span> • Powered by <b class="text-[var(--text)]">Matriz DII</b>
+  </div>
+
+</div>
+{% endblock %}

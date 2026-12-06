@@ -22,6 +22,7 @@ from backend.models.quote import (
     QuoteHardware,
     QuoteExpense
 )
+from backend.models.profile import UserProfile, EmpresaConfig
 
 __all__ = [
     "GeneralRates",
@@ -38,5 +39,7 @@ __all__ = [
     "Quote",
     "QuoteItem",
     "QuoteHardware",
-    "QuoteExpense"
+    "QuoteExpense",
+    "UserProfile",
+    "EmpresaConfig",
 ]

@@ -1,5 +1,5 @@
 """
-Servicio para el Sembrado Inicial de Catálogos y Parámetros en matriz3dlab.
+Servicio para el Sembrado Inicial de Catálogos y Parámetros en Cotiza3D.
 Aplica comprobación estricta 'Insert-Only-If-Empty' para proteger configuraciones existentes.
 """
 

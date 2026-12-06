@@ -1,5 +1,5 @@
 /**
- * matriz3dlab - Script Principal Frontend
+ * Cotiza3D - Script Principal Frontend
  * Estilo: Enterprise / Modular (Atlas Design System v1.0.0)
  * Control de tema accesible, navegación lateral responsive y telemetría HTMX.
  */

@@ -1,4 +1,4 @@
 """
-Módulo de pruebas para matriz3dlab.
+Módulo de pruebas para Cotiza3D.
 """
 

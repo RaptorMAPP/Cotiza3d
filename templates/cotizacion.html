@@ -15,19 +15,22 @@
   {% endif %}
 
   <!-- Barra Superior de Acciones de la Pestaña -->
+  {% set ws_profile = request.state.profile if (request.state is defined and request.state.profile is defined) else none %}
+  {% set brand_title = ws_profile.brand_name if (ws_profile and ws_profile.brand_name) else rates.nombre_taller %}
+  {% set custom_logo = ws_profile.logo_path if (ws_profile and ws_profile.logo_path) else none %}
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border)]">
     <div>
       <div class="flex items-center gap-2">
-        <span class="pill good font-mono text-[10px] font-bold">
-          DOC_COMERCIAL // EXPEDIENTE
+        <span class="pill good font-mono text-[10px] font-bold" data-i18n="quote.doc_badge">
+          {{ tr('quote.doc_badge') }}
         </span>
-        <span class="text-[11px] text-[var(--muted)]">Presupuesto Formal de Ingeniería 3D</span>
+        <span class="text-[11px] text-[var(--muted)]" data-i18n="quote.formal_sub_eyebrow">{{ tr('quote.formal_sub_eyebrow') }}</span>
       </div>
-      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] mt-1">
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text)] mt-1" data-i18n="quote.formal_title">
         Presupuesto Formal de Trabajo
       </h1>
-      <p class="text-xs text-[var(--muted)]">
-        Vista comercial para el cliente (desglosa partidas, materiales y condiciones con estricta confidencialidad de mermas y costos base).
+      <p class="text-xs text-[var(--muted)]" data-i18n="quote.formal_subtitle">
+        {{ tr('quote.formal_subtitle') }}
       </p>
     </div>
 
@@ -38,20 +41,20 @@
       <a href="/api/quotes/{{ quote.id }}/pdf" target="_blank"
         class="primary btn-primary px-3.5 py-2 text-xs font-bold uppercase tracking-wider">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <span>DESCARGAR_PDF</span>
+        <span data-i18n="quote.download_pdf">{{ tr('quote.download_pdf') }}</span>
       </a>
 
       <!-- Duplicar / Editar en Cotizador -->
       <a href="/cotizador?from_id={{ quote.id }}"
         class="secondary btn-secondary px-3 py-2 text-xs font-bold uppercase tracking-wider">
         <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-        <span>CARGAR_EN_COTIZADOR</span>
+        <span data-i18n="quote.load_in_quoter">{{ tr('quote.load_in_quoter') }}</span>
       </a>
 
       <!-- Ver Historial -->
       <a href="/historial"
         class="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-[var(--muted)] hover:text-[var(--text)] transition-colors">
-        <span>VER_HISTORIAL</span>
+        <span data-i18n="quote.view_history">{{ tr('quote.view_history') }}</span>
       </a>
 
     </div>
@@ -62,60 +65,65 @@
     
     <!-- Encabezado de la Cotización -->
     <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-5 border-b border-[var(--border)]">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl font-bold text-[var(--text)] uppercase tracking-tight">matriz<span class="text-[var(--accent)]">3dlab</span></span>
-          <span class="pill font-bold uppercase tracking-wider text-[10px] {% if quote.estado == 'Aprobada' or quote.estado == 'Entregada' %}good{% elif quote.estado == 'Emitida' %}neutral{% elif quote.estado == 'Cancelada' %}bad{% else %}warn{% endif %}">
-            {{ quote.estado }}
-          </span>
+      <div class="flex items-start gap-3">
+        {% if custom_logo %}
+        <img src="{{ custom_logo }}" alt="{{ brand_title }}" class="h-12 w-12 rounded object-contain bg-[var(--surface)] border border-[var(--border)] p-1 shrink-0">
+        {% endif %}
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xl font-bold text-[var(--text)] uppercase tracking-tight">{{ brand_title }}</span>
+            <span data-i18n="status.{{ quote.estado }}" class="pill font-bold uppercase tracking-wider text-[10px] {% if quote.estado == 'Aprobada' or quote.estado == 'Entregada' %}good{% elif quote.estado == 'Emitida' %}neutral{% elif quote.estado in ['Cancelada', 'Rechazada'] %}bad{% else %}warn{% endif %}">
+              {{ tr_status(quote.estado) }}
+            </span>
+          </div>
+          <p class="text-xs text-[var(--muted)] mt-0.5" data-i18n="quote.workshop_subtitle">{{ tr('quote.workshop_subtitle') }}</p>
+          <p class="text-xs text-[var(--muted)]">{{ rates.ubicacion_taller }}</p>
+          <p class="text-xs text-[var(--muted)]">ID/RUT: {{ rates.rut_empresa }} • {{ rates.correo_contacto }}</p>
         </div>
-        <p class="text-xs text-[var(--muted)] mt-0.5">Taller de Fabricación Aditiva e Ingeniería CAD</p>
-        <p class="text-xs text-[var(--muted)]">{{ rates.ubicacion_taller }}</p>
-        <p class="text-xs text-[var(--muted)]">RUT: {{ rates.rut_empresa }} • {{ rates.correo_contacto }}</p>
       </div>
 
       <div class="text-left sm:text-right">
-        <span class="text-[10px] uppercase font-bold tracking-widest text-[var(--muted)]">EXPEDIENTE_FORMAL</span>
+        <span class="text-[10px] uppercase font-bold tracking-widest text-[var(--muted)]" data-i18n="quote.formal_file">{{ tr('quote.formal_file') }}</span>
         <div class="text-2xl font-extrabold text-[var(--accent)] tabular-nums">{{ quote.correlative }}</div>
-        <div class="text-xs text-[var(--muted)] mt-1 tabular-nums">Emisión: <b>{{ quote.created_at.strftime("%d/%m/%Y") }}</b></div>
-        <div class="text-xs text-[var(--muted)] tabular-nums">Vigencia: <b>{{ (quote.created_at + timedelta(days=quote.dias_validez)).strftime("%d/%m/%Y") }}</b></div>
+        <div class="text-xs text-[var(--muted)] mt-1 tabular-nums"><span data-i18n="quote.issued_date">{{ tr('quote.issued_date') }}</span> <b>{{ quote.created_at.strftime("%d/%m/%Y") }}</b></div>
+        <div class="text-xs text-[var(--muted)] tabular-nums"><span data-i18n="quote.valid_until">{{ tr('quote.valid_until') }}</span> <b>{{ (quote.created_at + timedelta(days=quote.dias_validez)).strftime("%d/%m/%Y") }}</b></div>
       </div>
     </div>
 
     <!-- Ficha del Cliente y Resumen de Plazo -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 rounded bg-[var(--soft)] border border-[var(--border)] text-xs">
       <div>
-        <h3 class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">CLIENTE_RECEPTOR</h3>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5" data-i18n="quote.client_section">{{ tr('quote.client_section') }}</h3>
         <p class="text-sm font-bold text-[var(--text)]">{{ quote.cliente_nombre }}</p>
-        {% if quote.cliente_contacto %}<p class="text-[var(--muted)] mt-0.5">Contacto: {{ quote.cliente_contacto }}</p>{% endif %}
-        {% if quote.cliente_email %}<p class="text-[var(--muted)]">Correo: {{ quote.cliente_email }}</p>{% endif %}
-        <p class="text-[var(--muted)]">Ubicación: {{ quote.cliente_ciudad or 'Buin / Región Metropolitana' }}</p>
+        {% if quote.cliente_contacto %}<p class="text-[var(--muted)] mt-0.5">{{ quote.cliente_contacto }}</p>{% endif %}
+        {% if quote.cliente_email %}<p class="text-[var(--muted)]">{{ quote.cliente_email }}</p>{% endif %}
+        <p class="text-[var(--muted)]">{{ quote.cliente_ciudad or 'Buin / Región Metropolitana' }}</p>
       </div>
 
       <div>
-        <h3 class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">CONDICIONES_LOGÍSTICAS</h3>
-        <p class="text-[var(--muted)]">Plazo Estimado: <b class="text-[var(--text)]">{{ quote.plazo_entrega_estimado }}</b></p>
-        <p class="text-[var(--muted)] mt-0.5">Despacho: <b class="text-[var(--text)]">{{ quote.metodo_entrega }}</b></p>
-        <p class="text-[var(--muted)] mt-0.5">Modalidad Tributaria: <b class="text-[var(--text)]">{{ quote.aplica_iva }}</b></p>
-        <p class="text-[var(--muted)] mt-0.5">Servicio: <b class="text-[var(--text)]">{{ quote.servicio_tipo }}</b></p>
+        <h3 class="text-[10px] font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5" data-i18n="quote.logistics_section">{{ tr('quote.logistics_section') }}</h3>
+        <p class="text-[var(--muted)]"><span data-i18n="quote.estimated_turnaround">{{ tr('quote.estimated_turnaround') }}</span> <b class="text-[var(--text)]">{{ quote.plazo_entrega_estimado }}</b></p>
+        <p class="text-[var(--muted)] mt-0.5"><span data-i18n="quote.shipping">{{ tr('quote.shipping') }}</span> <b class="text-[var(--text)]">{{ quote.metodo_entrega }}</b></p>
+        <p class="text-[var(--muted)] mt-0.5"><span data-i18n="quote.tax_mode">{{ tr('quote.tax_mode') }}</span> <b class="text-[var(--text)]">{{ quote.aplica_iva }}</b></p>
+        <p class="text-[var(--muted)] mt-0.5"><span data-i18n="quote.service">{{ tr('quote.service') }}</span> <b class="text-[var(--text)]">{{ quote.servicio_tipo }}</b></p>
       </div>
     </div>
 
     <!-- Tabla Comercial de Piezas y Componentes -->
     <div class="tablewrap">
       <div class="bg-[var(--soft)] px-3.5 py-2 border-b border-[var(--border)] flex justify-between items-center text-xs font-bold text-[var(--text)]">
-        <span>PARTIDAS COTIZADAS ({{ quote.items|length + (quote.hardware_items|length if quote.hardware_items else 0) + (1 if quote.subtotal_cad_neto > 0 else 0) }} ÍTEMS)</span>
-        <span class="text-[11px] font-normal tabular-nums text-[var(--muted)]">Unidades 3D: {{ quote.total_piezas_unidades }} un.</span>
+        <span><span data-i18n="quote.quoted_items">{{ tr('quote.quoted_items') }}</span> ({{ quote.items|length + (quote.hardware_items|length if quote.hardware_items else 0) + (1 if quote.subtotal_cad_neto > 0 else 0) }})</span>
+        <span class="text-[11px] font-normal tabular-nums text-[var(--muted)]">3D: {{ quote.total_piezas_unidades }} un.</span>
       </div>
       <table class="atlas-table font-mono">
         <thead>
           <tr>
             <th class="text-center">#</th>
-            <th>DESCRIPCIÓN DE LA PIEZA / SERVICIO</th>
-            <th>MATERIAL / ESPECIFICACIÓN</th>
-            <th class="text-center">CANT.</th>
-            <th class="text-right">UNITARIO NETO</th>
-            <th class="text-right">SUBTOTAL NETO</th>
+            <th data-i18n="quote.col_desc">{{ tr('quote.col_desc') }}</th>
+            <th data-i18n="quote.col_spec">{{ tr('quote.col_spec') }}</th>
+            <th class="text-center" data-i18n="quote.col_qty">{{ tr('quote.col_qty') }}</th>
+            <th class="text-right" data-i18n="quote.col_unit_net">{{ tr('quote.col_unit_net') }}</th>
+            <th class="text-right" data-i18n="quote.col_subtotal_net">{{ tr('quote.col_subtotal_net') }}</th>
           </tr>
         </thead>
         <tbody class="tabular-nums">
@@ -215,39 +223,39 @@
       <div class="text-xs text-[var(--muted)] space-y-1 max-w-md">
         {% if quote.notas %}
           <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)] mb-2">
-            <b>OBSERVACIONES TÉCNICAS:</b> {{ quote.notas }}
+            <b data-i18n="quote.tech_notes">{{ tr('quote.tech_notes') }}</b> {{ quote.notas }}
           </div>
         {% endif %}
-        <p>• Los trabajos inician producción tras el abono del 50% de anticipo y el saldo contra entrega conforme.</p>
-        <p>• Tolerancia dimensional estándar FDM +/- 0.3mm con verificación dimensional previa a entrega.</p>
-        <p>• Validez de la oferta: {{ quote.dias_validez }} días corridos a contar de la fecha de emisión.</p>
+        <p data-i18n="quote.term_1">{{ tr('quote.term_1') }}</p>
+        <p data-i18n="quote.term_2">{{ tr('quote.term_2') }}</p>
+        <p><span data-i18n="quote.term_3">{{ tr('quote.term_3') }}</span> <b>{{ quote.dias_validez }}</b></p>
       </div>
 
       <!-- Cuadro de Totales Consolidado -->
       <div class="w-full sm:w-80 rounded bg-[var(--soft)] p-4 border border-[var(--border)] space-y-1.5 text-xs tabular-nums">
         
         <div class="flex justify-between items-center text-[var(--muted)]">
-          <span>Subtotal Partidas (Neto):</span>
+          <span data-i18n="quote.subtotal_items">{{ tr('quote.subtotal_items') }}</span>
           <span class="font-bold text-[var(--text)]">{{ (quote.subtotal_piezas_neto + quote.subtotal_cad_neto + (quote.subtotal_hardware_neto or 0))|format_clp }}</span>
         </div>
 
         {% if quote.recargo_urgencia_clp > 0 %}
           <div class="flex justify-between items-center text-[var(--bad)] font-semibold">
-            <span>Urgencia ({{ quote.recargo_urgencia_percent|int }}%):</span>
+            <span><span data-i18n="quote.urgency_surcharge">{{ tr('quote.urgency_surcharge') }}</span> ({{ quote.recargo_urgencia_percent|int }}%):</span>
             <span>+ {{ quote.recargo_urgencia_clp|format_clp }}</span>
           </div>
         {% endif %}
 
         {% if quote.embalaje_clp > 0 %}
           <div class="flex justify-between items-center text-[var(--muted)]">
-            <span>Embalaje / Despacho:</span>
+            <span data-i18n="quote.packaging_shipping">{{ tr('quote.packaging_shipping') }}</span>
             <span class="font-semibold text-[var(--text)]">{{ quote.embalaje_clp|format_clp }}</span>
           </div>
         {% endif %}
 
         {% if quote.ajuste_manual != 0 %}
           <div class="flex justify-between items-center text-[var(--muted)]">
-            <span>Ajuste Comercial:</span>
+            <span data-i18n="quote.commercial_adj">{{ tr('quote.commercial_adj') }}</span>
             <span class="font-semibold {% if quote.ajuste_manual > 0 %}text-[var(--good)]{% else %}text-[var(--warn)]{% endif %}">
               {{ quote.ajuste_manual|format_clp }}
             </span>
@@ -255,7 +263,7 @@
         {% endif %}
 
         <div class="flex justify-between items-center text-[var(--text)] pt-1.5 border-t border-[var(--border)] font-bold">
-          <span>Subtotal Neto:</span>
+          <span data-i18n="quote.subtotal_net">{{ tr('quote.subtotal_net') }}</span>
           <span>{{ quote.total_neto|format_clp }}</span>
         </div>
 
@@ -267,7 +275,7 @@
         {% endif %}
 
         <div class="flex justify-between items-baseline pt-2 border-t-2 border-[var(--accent)] text-[var(--text)]">
-          <span class="text-xs font-bold uppercase tracking-wider">TOTAL GENERAL:</span>
+          <span class="text-xs font-bold uppercase tracking-wider" data-i18n="quote.grand_total">{{ tr('quote.grand_total') }}</span>
           <span class="text-2xl font-black text-[var(--accent)]">
             {{ quote.total_final|format_clp }}
           </span>
@@ -281,16 +289,16 @@
     <div class="p-4 rounded border border-[var(--border)] bg-[var(--soft)] text-xs">
       <div class="flex items-center gap-2 font-bold text-[var(--text)] uppercase tracking-wider mb-2">
         <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-        <span>DATOS_TRANSFERENCIA_BANCARIA</span>
+        <span data-i18n="quote.bank_section">{{ tr('quote.bank_section') }}</span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2.5 text-[var(--muted)]">
-        <div><b>Banco:</b> {{ rates.banco or 'Banco de Chile' }}</div>
-        <div><b>Tipo:</b> {{ rates.tipo_cuenta or 'Cuenta Corriente' }}</div>
-        <div><b>N° Cuenta:</b> {{ rates.numero_cuenta or '123-45678-00' }}</div>
-        <div><b>RUT:</b> {{ rates.rut_titular or rates.rut_empresa }}</div>
+        <div><b data-i18n="quote.bank_name">{{ tr('quote.bank_name') }}</b> {{ rates.banco or 'Banco de Chile' }}</div>
+        <div><b data-i18n="quote.account_type">{{ tr('quote.account_type') }}</b> {{ rates.tipo_cuenta or 'Cuenta Corriente' }}</div>
+        <div><b data-i18n="quote.account_number">{{ tr('quote.account_number') }}</b> {{ rates.numero_cuenta or '123-45678-00' }}</div>
+        <div><b>ID/RUT:</b> {{ rates.rut_titular or rates.rut_empresa }}</div>
       </div>
       <div class="mt-2 text-[11px] text-[var(--muted)]">
-        Titular: <b>{{ rates.titular_cuenta or rates.nombre_taller }}</b> • Enviar comprobante a: <b>{{ rates.correo_pagos or rates.correo_contacto }}</b> (Ref: Folio <b>{{ quote.correlative }}</b>).
+        <span data-i18n="quote.account_holder">{{ tr('quote.account_holder') }}</span> <b>{{ rates.titular_cuenta or brand_title }}</b> • <span data-i18n="quote.send_receipt_to">{{ tr('quote.send_receipt_to') }}</span> <b>{{ rates.correo_pagos or rates.correo_contacto }}</b> (Ref: <b>{{ quote.correlative }}</b>).
       </div>
     </div>
 

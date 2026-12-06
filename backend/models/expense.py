@@ -1,5 +1,5 @@
 """
-Modelo de Datos para Gastos Reales de Cotización en matriz3dlab.
+Modelo de Datos para Gastos Reales de Cotización en Cotiza3D.
 Permite registrar y auditar gastos reales para conciliar rentabilidad post-entrega.
 """
 

@@ -1,5 +1,5 @@
 """
-Modelos de Datos para Parámetros Operacionales, Tarifas y Catálogos en matriz3dlab.
+Modelos de Datos para Parámetros Operacionales, Tarifas y Catálogos en Cotiza3D.
 Almacena y gestiona tarifas generales, materiales, tipos de servicio, post-proceso, urgencia, entrega y descuentos.
 """
 
@@ -14,7 +14,7 @@ def get_utc_now() -> datetime:
 
 
 class GeneralRates(Base):
-    """Tarifas operacionales generales del taller matriz3dlab."""
+    """Tarifas operacionales generales del taller Cotiza3D."""
 
     __tablename__ = "general_rates"
 
@@ -36,23 +36,23 @@ class GeneralRates(Base):
     folio_actual = Column(Integer, nullable=False, default=1001)
 
     # Información de la Empresa / Taller
-    nombre_taller = Column(String(150), nullable=False, default="matriz3dlab")
+    nombre_taller = Column(String(150), nullable=False, default="Cotiza3D")
     ubicacion_taller = Column(String(200), nullable=False, default="Buin, Región Metropolitana, Chile")
     rut_empresa = Column(String(30), nullable=True, default="76.987.654-3")
-    correo_contacto = Column(String(150), nullable=True, default="contacto@matriz3dlab.cl")
+    correo_contacto = Column(String(150), nullable=True, default="contacto@mitaller3d.com")
     telefono_whatsapp = Column(String(50), nullable=True, default="+56 9 9876 5432")
 
     # Datos Bancarios Estructurados para Transferencias
     banco = Column(String(100), nullable=False, default="Banco de Chile")
     tipo_cuenta = Column(String(100), nullable=False, default="Cuenta Corriente")
     numero_cuenta = Column(String(100), nullable=False, default="123-45678-00")
-    titular_cuenta = Column(String(150), nullable=False, default="matriz3dlab SpA")
+    titular_cuenta = Column(String(150), nullable=False, default="Mi Taller 3D SpA")
     rut_titular = Column(String(30), nullable=False, default="76.987.654-3")
-    correo_pagos = Column(String(150), nullable=False, default="pagos@matriz3dlab.cl")
+    correo_pagos = Column(String(150), nullable=False, default="pagos@mitaller3d.com")
     datos_transferencia = Column(
         Text,
         nullable=True,
-        default="Banco de Chile | Cuenta Corriente: 123-45678-00 | RUT: 76.987.654-3 | matriz3dlab SpA | Enviar comprobante a pagos@matriz3dlab.cl"
+        default="Banco de Chile | Cuenta Corriente: 123-45678-00 | RUT: 76.987.654-3 | Mi Taller 3D SpA | Enviar comprobante a pagos@mitaller3d.com"
     )
 
     @property

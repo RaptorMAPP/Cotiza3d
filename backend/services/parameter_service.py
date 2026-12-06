@@ -1,5 +1,5 @@
 """
-Servicio para la Gestión y Sembrado Inicial de Tarifas y Catálogos en matriz3dlab.
+Servicio para la Gestión y Sembrado Inicial de Tarifas y Catálogos en Cotiza3D.
 Inicializa y administra la configuración de taller según el modelo del libro Excel.
 """
 
@@ -38,18 +38,18 @@ class ParameterService:
                 tasa_iva=19.0,                     # 19%
                 dias_validez_cotizacion=7,         # 7 días
                 folio_actual=1001,
-                nombre_taller="matriz3dlab",
+                nombre_taller="Cotiza3D",
                 ubicacion_taller="Buin, Región Metropolitana, Chile",
                 rut_empresa="76.987.654-3",
-                correo_contacto="contacto@matriz3dlab.cl",
+                correo_contacto="contacto@mitaller3d.com",
                 telefono_whatsapp="+56 9 9876 5432",
                 banco="Banco de Chile",
                 tipo_cuenta="Cuenta Corriente",
                 numero_cuenta="123-45678-00",
-                titular_cuenta="matriz3dlab SpA",
+                titular_cuenta="Mi Taller 3D SpA",
                 rut_titular="76.987.654-3",
-                correo_pagos="pagos@matriz3dlab.cl",
-                datos_transferencia="Banco de Chile | Cuenta Corriente: 123-45678-00 | RUT: 76.987.654-3 | matriz3dlab SpA | Enviar comprobante a pagos@matriz3dlab.cl"
+                correo_pagos="pagos@mitaller3d.com",
+                datos_transferencia="Banco de Chile | Cuenta Corriente: 123-45678-00 | RUT: 76.987.654-3 | Mi Taller 3D SpA | Enviar comprobante a pagos@mitaller3d.com"
             )
             db.add(rates)
             db.commit()
@@ -68,13 +68,13 @@ class ParameterService:
                 rates.numero_cuenta = "123-45678-00"
                 dirty = True
             if not getattr(rates, "titular_cuenta", None):
-                rates.titular_cuenta = "matriz3dlab SpA"
+                rates.titular_cuenta = "Mi Taller 3D SpA"
                 dirty = True
             if not getattr(rates, "rut_titular", None):
                 rates.rut_titular = rates.rut_empresa or "76.987.654-3"
                 dirty = True
             if not getattr(rates, "correo_pagos", None):
-                rates.correo_pagos = rates.correo_contacto or "pagos@matriz3dlab.cl"
+                rates.correo_pagos = rates.correo_contacto or "pagos@mitaller3d.com"
                 dirty = True
             if dirty:
                 db.commit()

@@ -1,5 +1,5 @@
 """
-Módulo de Configuración Central para matriz3dlab.
+Módulo de Configuración Central para Cotiza3D.
 Carga variables de entorno utilizando Pydantic BaseSettings siguiendo los principios de 12-factor app.
 """
 
@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
-    APP_NAME: str = "matriz3dlab"
+    APP_NAME: str = "Cotiza3D"
     APP_ENV: str = "production"
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8001
@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     # Directorios persistentes
     LOGS_DIR: str = "./logs"
     EXPORTS_DIR: str = "./exports"
+    UPLOADS_DIR: str = "./uploads"
+
+    # Clave local para firma de sesión opcional
+    SECRET_KEY: str = "cotiza3d-local-session-secret"
 
     # Moneda e impuestos por defecto
     CURRENCY_CODE: str = "CLP"
@@ -52,7 +56,8 @@ class Settings(BaseSettings):
         elif self.POSTGRES_USER and self.POSTGRES_PASSWORD and self.POSTGRES_DB:
             url = f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.DB_HOST}:{self.DB_PORT}/{self.POSTGRES_DB}"
         else:
-            url = "sqlite:///./data/matriz3dlab.db"
+            legacy_db = Path("./data/matriz3dlab.db")
+            url = "sqlite:///./data/matriz3dlab.db" if legacy_db.is_file() else "sqlite:///./data/cotiza3d.db"
 
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+psycopg2://", 1)
@@ -69,6 +74,7 @@ class Settings(BaseSettings):
         """Garantiza la creación de directorios requeridos."""
         Path(self.LOGS_DIR).mkdir(parents=True, exist_ok=True)
         Path(self.EXPORTS_DIR).mkdir(parents=True, exist_ok=True)
+        Path(self.UPLOADS_DIR).mkdir(parents=True, exist_ok=True)
 
 
 settings = Settings()

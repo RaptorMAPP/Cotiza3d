@@ -1,5 +1,5 @@
 # ==========================================
-# Multi-stage Dockerfile para matriz3dlab
+# Multi-stage Dockerfile para Cotiza3D
 # ==========================================
 
 # Etapa 1: Builder
@@ -41,13 +41,14 @@ COPY --from=builder /install /usr/local
 # Crear usuario y grupo sin privilegios root
 RUN groupadd -r appgroup && useradd -r -g appgroup -u 1000 appuser
 
-# Crear carpetas requeridas para persistencia de datos, logs y exportaciones PDF
-RUN mkdir -p /app/data /app/logs /app/exports && \
+# Crear carpetas requeridas para persistencia de datos, logs, exportaciones PDF y logos
+RUN mkdir -p /app/data /app/logs /app/exports /app/uploads && \
     chown -R appuser:appgroup /app && \
-    chmod -R 777 /app/data /app/logs /app/exports
+    chmod -R 775 /app/data /app/logs /app/exports /app/uploads
 
-# Copiar código fuente, plantillas, estáticos y script de inicio
+# Copiar código fuente, diccionarios i18n, plantillas, estáticos y script de inicio
 COPY --chown=appuser:appgroup backend /app/backend
+COPY --chown=appuser:appgroup locales /app/locales
 COPY --chown=appuser:appgroup static /app/static
 COPY --chown=appuser:appgroup templates /app/templates
 COPY --chown=appuser:appgroup .env.example /app/.env.example

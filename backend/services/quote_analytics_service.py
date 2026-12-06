@@ -1,5 +1,5 @@
 """
-Servicio de Analítica, Métricas de Pipeline, Gastos Reales y Exportación en matriz3dlab.
+Servicio de Analítica, Métricas de Pipeline, Gastos Reales y Exportación en Cotiza3D.
 Permite auditar el embudo de ventas, registrar gastos de taller post-entrega y exportar planillas CSV.
 """
 

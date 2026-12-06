@@ -2,7 +2,7 @@
 set -e
 
 echo "=========================================================="
-echo "   matriz3dlab - Iniciando contenedor de aplicación..."
+echo "   Cotiza3D - Iniciando contenedor de aplicación..."
 echo "=========================================================="
 
 # 1. Esperar disponibilidad de la base de datos, ejecutar auto-migración y sembrado inicial

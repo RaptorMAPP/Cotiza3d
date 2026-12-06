@@ -1,12 +1,17 @@
+{% set ws_profile = request.state.profile if (request.state is defined and request.state.profile is defined) else none %}
+{% set ws_lang = request.state.lang if (request.state is defined and request.state.lang is defined) else 'es' %}
+{% set brand_title = ws_profile.brand_name if (ws_profile and ws_profile.brand_name) else 'Cotiza3D' %}
+{% set brand_currency = ws_profile.currency_code if (ws_profile and ws_profile.currency_code) else 'CLP' %}
+{% set custom_logo = ws_profile.logo_path if (ws_profile and ws_profile.logo_path) else none %}
 <!DOCTYPE html>
-<html lang="es" class="h-full" data-theme="light">
+<html lang="{{ ws_lang }}" data-lang="{{ ws_lang }}" data-default-lang="{{ ws_lang }}" class="h-full" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page_title if page_title else "matriz3dlab - Sistema Modular de Cotización 3D" }}</title>
-  
-  <link rel="icon" type="image/svg+xml" href="/static/img/logo.svg">
-  
+  <title>{{ page_title if page_title else (brand_title ~ " - Cotiza3D") }}</title>
+
+  <link rel="icon" type="{{ 'image/png' if custom_logo else 'image/svg+xml' }}" href="{{ custom_logo if custom_logo else '/static/img/logo.svg' }}">
+
   <!-- Google Fonts: JetBrains Mono (Telemetría / Tabular) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,10 +55,10 @@
   <link rel="stylesheet" href="/static/css/styles.css">
 
   <script>
-    // Inicialización inmediata del tema para evitar parpadeos
+    window.COTIZA3D_I18N = {{ get_i18n_dicts() | tojson | safe }};
     (function() {
       try {
-        var savedTheme = localStorage.getItem('color-theme') || 
+        var savedTheme = localStorage.getItem('color-theme') ||
           (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', savedTheme);
         if (savedTheme === 'dark') {
@@ -68,16 +73,17 @@
 <body class="h-full flex flex-col bg-[var(--bg)] text-[var(--text)] antialiased">
 
   <!-- Enlace de salto accesible para lectores de pantalla y teclado -->
-  <a href="#main-content" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-2 focus:bg-[var(--accent)] focus:text-[var(--on)] focus:rounded">
-    Saltar al contenido principal
+  <a href="#main-content" data-i18n="nav.skip_main"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:p-2 focus:bg-[var(--accent)] focus:text-[var(--on)] focus:rounded">
+    {{ tr('nav.skip_main') }}
   </a>
 
   <!-- =======================================================================
        1. CABECERA GLOBAL (Header de 64px - Enterprise Modular)
        ======================================================================= -->
   <header class="app-header">
-    
-    <!-- Botón Menú Mobile (Sidebar Toggle en pantallas < 720px) -->
+
+    <!-- Botón Menú Mobile -->
     <button id="mobile-menu-btn" type="button" aria-label="Abrir menú de navegación" aria-expanded="false"
       class="lg:hidden p-2 rounded text-[var(--text)] hover:bg-[var(--soft)] border border-[var(--border)]">
       <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -85,40 +91,58 @@
       </svg>
     </button>
 
-    <!-- Marca de Taller / Identidad Corporativa -->
+    <!-- Marca de Taller / Identidad Corporativa Dinámica -->
     <a href="/cotizador" class="app-brand">
+      {% if custom_logo %}
+      <img src="{{ custom_logo }}" alt="{{ brand_title }}" class="h-8 w-8 rounded object-contain bg-[var(--surface)] border border-[var(--border)] p-0.5">
+      {% else %}
       <div class="flex h-8 w-8 items-center justify-center rounded bg-[var(--nav)] text-[var(--accent)] border border-[var(--border)]">
         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
         </svg>
       </div>
+      {% endif %}
       <div>
-        <span class="tracking-tight">matriz<span class="text-[var(--accent)]">3dlab</span></span>
-        <span class="brand-badge block text-[9px] uppercase tracking-wider text-[var(--muted)]">ERP_MODULAR // BUIN</span>
+        <span class="tracking-tight font-bold">{{ brand_title }}</span>
+        <span class="brand-badge block text-[9px] uppercase tracking-wider text-[var(--muted)]">ERP_MODULAR // {{ brand_currency }}</span>
       </div>
     </a>
 
     <!-- Breadcrumb / Contexto de Taller Global -->
     <div class="app-crumb hidden md:flex items-center gap-2 pl-4 border-l border-[var(--border)]">
-      <span class="font-bold text-[var(--text)] text-xs">Unidad Buin</span>
+      <span class="font-bold text-[var(--text)] text-xs">{{ brand_title }}</span>
       <span class="text-[var(--muted)]">/</span>
-      <span class="text-xs text-[var(--muted)]">Taller de Fabricación Aditiva & Presupuestos</span>
+      <span class="text-xs text-[var(--muted)]" data-i18n="nav.workshop_subtitle">{{ tr('nav.workshop_subtitle') }}</span>
     </div>
 
-    <!-- Indicador de Estado del Sistema & Conectores -->
-    <div class="ml-auto flex items-center gap-3">
-      
+    <!-- Indicador de Estado, Conmutador ES|EN & Tema -->
+    <div class="ml-auto flex items-center gap-2 sm:gap-2.5">
+
       <div class="hidden sm:flex items-center gap-2 px-2.5 py-1 rounded bg-[var(--soft)] border border-[var(--border)] text-xs font-mono">
         <span class="inline-block w-2 h-2 rounded-full bg-[var(--good)]"></span>
-        <span class="text-[var(--text)] font-semibold text-[11px]">CALIBRADO</span>
+        <span class="text-[var(--text)] font-semibold text-[11px]" data-i18n="nav.calibrated">{{ tr('nav.calibrated') }}</span>
         <span class="text-[var(--muted)]">|</span>
-        <span class="text-[var(--muted)] text-[11px]">ISO/ASTM 52900</span>
+        <span class="text-[var(--muted)] text-[11px]">{{ brand_currency }}</span>
+      </div>
+
+      <!-- Conmutador de Idioma Instantáneo (ES | EN) sin perder estado -->
+      <div id="lang-switcher" role="group" aria-label="Language switcher"
+        class="inline-flex items-center gap-1 p-1 text-[11px] font-mono rounded border border-[var(--border)] bg-[var(--surface)] cursor-pointer select-none">
+        <button type="button" id="lang-btn-es" data-set-lang="es"
+          class="{% if ws_lang == 'es' %}px-1.5 py-0.5 rounded bg-[var(--accent)] text-white font-bold{% else %}px-1.5 py-0.5 rounded text-[var(--muted)] hover:text-[var(--text)]{% endif %} border-0 cursor-pointer">
+          ES
+        </button>
+        <span class="text-[var(--muted)]">|</span>
+        <button type="button" id="lang-btn-en" data-set-lang="en"
+          class="{% if ws_lang == 'en' %}px-1.5 py-0.5 rounded bg-[var(--accent)] text-white font-bold{% else %}px-1.5 py-0.5 rounded text-[var(--muted)] hover:text-[var(--text)]{% endif %} border-0 cursor-pointer">
+          EN
+        </button>
       </div>
 
       <!-- Enlace a Documentación API -->
       <a href="/docs" target="_blank"
         class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs text-[var(--muted)] hover:text-[var(--text)] rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] transition-colors">
-        <span>API Docs</span>
+        <span data-i18n="nav.api_docs">{{ tr('nav.api_docs') }}</span>
         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
         </svg>
@@ -126,15 +150,23 @@
 
       <!-- Selector de Tema Accesible (Claro / Oscuro) -->
       <button id="theme-toggle" type="button" aria-label="Cambiar tema de interfaz"
-        class="inline-flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] transition-colors">
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-[var(--text)] rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] transition-colors cursor-pointer">
         <svg id="theme-toggle-dark-icon" class="hidden h-4 w-4 text-[var(--muted)]" fill="currentColor" viewBox="0 0 20 20">
           <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
         </svg>
         <svg id="theme-toggle-light-icon" class="hidden h-4 w-4 text-[var(--accent)]" fill="currentColor" viewBox="0 0 20 20">
           <path d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" fill-rule="evenodd" clip-rule="evenodd"></path>
         </svg>
-        <span id="theme-toggle-label" class="hidden md:inline">Tema</span>
+        <span id="theme-toggle-label" class="hidden xl:inline">Tema</span>
       </button>
+
+      {% if ws_profile and ws_profile.require_login and active_tab != 'login' %}
+      <form method="POST" action="/logout" class="inline">
+        <button type="submit" class="px-2.5 py-1.5 text-xs font-semibold text-[var(--bad)] rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] cursor-pointer">
+          <span data-i18n="nav.logout">{{ tr('nav.logout') }}</span>
+        </button>
+      </form>
+      {% endif %}
 
     </div>
   </header>
@@ -146,21 +178,21 @@
        2. BARRA LATERAL JERÁRQUICA (Sidebar de 224px - Enterprise Modular)
        ======================================================================= -->
   <aside id="app-sidebar" class="app-aside" aria-label="Navegación principal">
-    
+
     <!-- Módulo 1: Operaciones y Presupuestos -->
     <details open>
       <summary>
-        <span>Operaciones</span>
+        <span data-i18n="nav.operations">{{ tr('nav.operations') }}</span>
         <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
       </summary>
       <nav>
         <a href="/cotizador" class="nav-item {% if active_tab == 'cotizador' %}active{% endif %}">
           <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-          <span>Cotizador 3D</span>
+          <span data-i18n="nav.quoter">{{ tr('nav.quoter') }}</span>
         </a>
         <a href="/cotizacion" class="nav-item {% if active_tab == 'cotizacion' %}active{% endif %}">
           <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-          <span>Orden Comercial</span>
+          <span data-i18n="nav.commercial_order">{{ tr('nav.commercial_order') }}</span>
         </a>
       </nav>
     </details>
@@ -168,13 +200,13 @@
     <!-- Módulo 2: Registro y Auditoría -->
     <details open>
       <summary>
-        <span>Gestión y Control</span>
+        <span data-i18n="nav.management">{{ tr('nav.management') }}</span>
         <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
       </summary>
       <nav>
         <a href="/historial" class="nav-item {% if active_tab == 'historial' %}active{% endif %}">
           <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
-          <span>Registro Histórico</span>
+          <span data-i18n="nav.history">{{ tr('nav.history') }}</span>
         </a>
       </nav>
     </details>
@@ -182,22 +214,25 @@
     <!-- Módulo 3: Configuración y Tarifas -->
     <details open>
       <summary>
-        <span>Administración</span>
+        <span data-i18n="nav.admin">{{ tr('nav.admin') }}</span>
         <svg class="w-3.5 h-3.5 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
       </summary>
       <nav>
         <a href="/parametros" class="nav-item {% if active_tab == 'parametros' %}active{% endif %}">
           <svg class="w-4 h-4 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span>Tarifas y Constantes</span>
+          <span data-i18n="nav.parameters">{{ tr('nav.parameters') }}</span>
         </a>
       </nav>
     </details>
 
     <!-- Pie de Sidebar -->
     <footer>
-      <div><b>matriz3dlab v2.4</b></div>
-      <div class="text-[10px] text-[var(--muted)]">FDM / SLA Analytical Engine</div>
-      <div class="text-[10px] text-[var(--muted)]">Moneda Base: CLP ($)</div>
+      <div><b>{{ brand_title }}</b></div>
+      <div class="text-[10px] text-[var(--muted)]">Cotiza3D Open-Source</div>
+      <div class="text-[10px] text-[var(--muted)]"><span data-i18n="nav.base_currency">{{ tr('nav.base_currency') }}</span>: {{ brand_currency }}</div>
+      <div class="mt-1.5 pt-1.5 border-t border-[var(--border)] text-[10px] text-[var(--muted)] font-mono">
+        Powered by <span class="font-semibold text-[var(--text)]">Matriz DII</span>
+      </div>
     </footer>
   </aside>
 
@@ -205,28 +240,46 @@
        3. ÁREA DE CONTENIDO FLUIDO (Main fluido - Enterprise Modular)
        ======================================================================= -->
   <main id="main-content" class="app-main flex-1">
-    
+
     <!-- Barra de Contexto Operacional Atlas -->
     <div class="context-bar">
       <label>
-        <span class="text-xs uppercase tracking-wider text-[var(--muted)] font-bold">Unidad Operativa:</span>
-        <span class="font-bold text-[var(--text)]">Taller Matriz 3D Lab (Buin)</span>
+        <span class="text-xs uppercase tracking-wider text-[var(--muted)] font-bold" data-i18n="nav.unit_label">{{ tr('nav.unit_label') }}</span>
+        <span class="font-bold text-[var(--text)]">{{ brand_title }}</span>
       </label>
 
       <div class="flex items-center gap-3">
         <span class="status-indicator">
           <span class="w-2 h-2 rounded-full bg-[var(--good)]"></span>
-          Conexión DB Operacional
+          <span data-i18n="nav.db_ok">{{ tr('nav.db_ok') }}</span>
         </span>
-        <span class="pill neutral font-mono">Modo: Multi-Pieza</span>
+        <span class="pill neutral font-mono" data-i18n="nav.mode_multipart">{{ tr('nav.mode_multipart') }}</span>
       </div>
     </div>
 
     <!-- Bloque de Contenido Específico de Cada Vista -->
-    {% block content %}{% endblock %}
+    <div class="flex-1">
+      {% block content %}{% endblock %}
+    </div>
+
+    <!-- Pie de Página Corporativo Global -->
+    <footer class="mt-10 pt-4 pb-2 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[var(--muted)] print:hidden">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-[var(--text)]">Cotiza3D</span>
+        <span>•</span>
+        <a href="https://github.com/RaptorMAPP/Cotiza3d" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--accent)] transition-colors">
+          Open-Source 3D Workshop ERP
+        </a>
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[var(--soft)] border border-[var(--border)] font-mono text-[10px]">
+        <span class="w-1.5 h-1.5 rounded-full bg-[var(--accent)]"></span>
+        <span>Powered by <b class="text-[var(--text)]">Matriz DII</b></span>
+      </div>
+    </footer>
 
   </main>
 
+  <script src="/static/js/i18n.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 -- ==============================================================================
 -- Migración 002: Columnas para Cierre Real de Producción (Actuals Reconciliation)
--- Base de Datos: PostgreSQL (matriz3dlab)
+-- Base de Datos: PostgreSQL (Cotiza3D)
 -- Naturaleza: Idempotente (IF NOT EXISTS), no destructiva sobre datos existentes.
 -- ==============================================================================
 

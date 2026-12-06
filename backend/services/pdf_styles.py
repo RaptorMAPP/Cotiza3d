@@ -1,5 +1,5 @@
 """
-Estilos y Paleta de Colores para la Generación de Documentos PDF en matriz3dlab.
+Estilos y Paleta de Colores para la Generación de Documentos PDF en Cotiza3D.
 Define la tipografía institucional, colores y formatos de celda para ReportLab.
 """
 

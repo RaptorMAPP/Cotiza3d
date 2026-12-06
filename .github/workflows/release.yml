@@ -1,0 +1,132 @@
+name: Release & Publish Cotiza3D GHCR Docker Image
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  build-and-release:
+    name: Build Multi-Arch Image & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Normalize repository name to lowercase (e.g. raptormapp/cotiza3d)
+        id: meta
+        run: |
+          REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "repo_lower=${REPO_LOWER}" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then
+            echo "version_tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version_tag=edge" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up QEMU for multi-arch builds
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (ghcr.io)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Cotiza3D Docker image to GHCR
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ghcr.io/${{ steps.meta.outputs.repo_lower }}:latest
+            ghcr.io/${{ steps.meta.outputs.repo_lower }}:${{ steps.meta.outputs.version_tag }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Generate standalone production docker-compose.yml
+        run: |
+          mkdir -p dist
+          cat <<EOF > dist/docker-compose.yml
+          services:
+            db:
+              image: postgres:16-alpine
+              container_name: cotiza3d_db
+              restart: unless-stopped
+              environment:
+                POSTGRES_DB: \${POSTGRES_DB:-cotiza3d_db}
+                POSTGRES_USER: \${POSTGRES_USER:-cotiza3d_user}
+                POSTGRES_PASSWORD: \${POSTGRES_PASSWORD:-changeme_strong_postgres_password}
+              ports:
+                - "\${DB_PORT:-5433}:5432"
+              volumes:
+                - postgres_data:/var/lib/postgresql/data
+              networks:
+                - cotiza3d_net
+              healthcheck:
+                test: ["CMD-SHELL", "pg_isready -U \$\${POSTGRES_USER:-cotiza3d_user} -d \$\${POSTGRES_DB:-cotiza3d_db}"]
+                interval: 5s
+                timeout: 5s
+                retries: 10
+                start_period: 5s
+
+            app:
+              image: ghcr.io/${{ steps.meta.outputs.repo_lower }}:latest
+              container_name: cotiza3d_app
+              restart: unless-stopped
+              depends_on:
+                db:
+                  condition: service_healthy
+              ports:
+                - "\${APP_PORT:-8001}:\${APP_PORT:-8001}"
+              env_file:
+                - .env
+              environment:
+                - APP_PORT=\${APP_PORT:-8001}
+                - APP_HOST=0.0.0.0
+                - DATABASE_URL=postgresql://\${POSTGRES_USER:-cotiza3d_user}:\${POSTGRES_PASSWORD:-changeme_strong_postgres_password}@db:5432/\${POSTGRES_DB:-cotiza3d_db}
+              volumes:
+                - ./logs:/app/logs
+                - ./exports:/app/exports
+                - ./uploads:/app/uploads
+              networks:
+                - cotiza3d_net
+              healthcheck:
+                test: ["CMD-SHELL", "curl -f http://localhost:\$\${APP_PORT:-8001}/health || exit 1"]
+                interval: 30s
+                timeout: 5s
+                retries: 3
+                start_period: 15s
+
+          networks:
+            cotiza3d_net:
+              driver: bridge
+              name: cotiza3d_network
+
+          volumes:
+            postgres_data:
+              name: \${POSTGRES_VOLUME_NAME:-cotiza3d_postgres_data}
+          EOF
+
+      - name: Create GitHub Release with Installer Assets
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/docker-compose.yml
+            .env.example
+            install.sh
+            install.ps1

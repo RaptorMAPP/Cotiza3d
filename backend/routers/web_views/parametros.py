@@ -43,7 +43,7 @@ def parametros_view(
             "discounts": discounts,
             "saved": saved == "1",
             "active_tab": "parametros",
-            "page_title": "Parámetros del Sistema - matriz3dlab"
+            "page_title": "Parámetros del Sistema - Cotiza3D"
         }
     )
 
@@ -66,9 +66,9 @@ def save_parameters_form(
     banco: Optional[str] = Form("Banco de Chile"),
     tipo_cuenta: Optional[str] = Form("Cuenta Corriente"),
     numero_cuenta: Optional[str] = Form("123-45678-00"),
-    titular_cuenta: Optional[str] = Form("matriz3dlab SpA"),
+    titular_cuenta: Optional[str] = Form("Mi Taller 3D SpA"),
     rut_titular: Optional[str] = Form("76.987.654-3"),
-    correo_pagos: Optional[str] = Form("pagos@matriz3dlab.cl"),
+    correo_pagos: Optional[str] = Form("pagos@mitaller3d.com"),
     datos_transferencia: Optional[str] = Form(None),
     db: Session = Depends(get_db)
 ):
@@ -82,17 +82,17 @@ def save_parameters_form(
         margen_minimo_aceptable=margen_minimo_aceptable,
         tasa_iva=tasa_iva,
         dias_validez_cotizacion=dias_validez_cotizacion,
-        nombre_taller=nombre_taller or "matriz3dlab",
+        nombre_taller=nombre_taller or "Cotiza3D",
         ubicacion_taller=ubicacion_taller or "Buin, Región Metropolitana, Chile",
         rut_empresa=rut_empresa or "76.987.654-3",
-        correo_contacto=correo_contacto or "contacto@matriz3dlab.cl",
+        correo_contacto=correo_contacto or "contacto@mitaller3d.com",
         telefono_whatsapp=telefono_whatsapp or "+56 9 9876 5432",
         banco=banco or "Banco de Chile",
         tipo_cuenta=tipo_cuenta or "Cuenta Corriente",
         numero_cuenta=numero_cuenta or "123-45678-00",
-        titular_cuenta=titular_cuenta or "matriz3dlab SpA",
+        titular_cuenta=titular_cuenta or "Mi Taller 3D SpA",
         rut_titular=rut_titular or "76.987.654-3",
-        correo_pagos=correo_pagos or "pagos@matriz3dlab.cl",
+        correo_pagos=correo_pagos or "pagos@mitaller3d.com",
         datos_transferencia=datos_transferencia
     )
     ParameterService.update_general_rates(db, rates_update)

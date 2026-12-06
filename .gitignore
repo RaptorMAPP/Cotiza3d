@@ -1,6 +1,10 @@
+# Entorno y Secretos Locales
 .env
+.env.*
+!.env.example
 *.env.local
 
+# Caché y Entornos Virtuales de Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -8,31 +12,41 @@ __pycache__/
 .Python
 env/
 venv/
+.venv/
 ENV/
 build/
 dist/
 *.egg-info/
 
+# Cobertura y Suites de Pruebas
 .pytest_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 
+# Persistencia Local de Base de Datos y Volúmenes
+postgres_data/
+pgdata/
+data/*.db
+data/*.sqlite
+data/*.sqlite3
 *.sqlite
 *.sqlite3
 *.db
-data/*.db
-data/*.sqlite3
 
-logs/*.log*
+# Registros, Exportaciones PDF y Activos Subidos por el Taller
+logs/*
 !logs/.gitkeep
-
-exports/*.pdf
+exports/*
 !exports/.gitkeep
+uploads/*
+!uploads/.gitkeep
 
+# Editores y Sistema Operativo
 .vscode/
 .idea/
 *.swp
 *.swo
 .DS_Store
 Thumbs.db
-

@@ -46,6 +46,6 @@ def cotizacion_view(
             "rates": rates,
             "success": success == "1",
             "active_tab": "cotizacion",
-            "page_title": f"Cotización {quote.correlative} - matriz3dlab"
+            "page_title": f"Cotización {quote.correlative} - Cotiza3D"
         }
     )
