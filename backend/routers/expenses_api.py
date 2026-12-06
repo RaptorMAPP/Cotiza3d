@@ -1,5 +1,5 @@
 """
-Enrutador REST API para Gastos Reales y Rentabilidad Post-Entrega en matriz3dlab.
+Enrutador REST API para Gastos Reales y Rentabilidad Post-Entrega en Cotiza3D.
 """
 
 from fastapi import APIRouter, Depends, HTTPException, status

@@ -6,21 +6,20 @@
   <!-- =======================================================================
        ENCABEZADO DE LA VISTA / WORKSTATION CAD & ERP
        ======================================================================= -->
+  {% set ws_profile = request.state.profile if (request.state is defined and request.state.profile is defined) else none %}
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
     <div>
       <div class="flex items-center gap-2">
-        <span class="pill good font-mono text-[10px] font-bold">
-          ESTACIÓN 01 // PRESUPUESTOS
+        <span class="pill good font-mono text-[10px] font-bold" data-i18n="quoter.station">
+          {{ tr('quoter.station') }}
         </span>
-        <span class="text-xs text-[var(--muted)] font-medium">Cotizador Multi-Pieza & Desglose Analítico BOM</span>
+        <span class="text-xs text-[var(--muted)] font-medium" data-i18n="quoter.header_sub">{{ tr('quoter.header_sub') }}</span>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1">
-        {% if is_editing %}Edición de Cotización {{ editing_correlative }}{% else %}Formulación de Cotización Técnica{%
-        endif %}
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1" {% if not is_editing %}data-i18n="quoter.title_new"{% endif %}>
+        {% if is_editing %}Edición de Cotización {{ editing_correlative }}{% else %}{{ tr('quoter.title_new') }}{% endif %}
       </h1>
-      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]">
-        Ingrese o arrastre modelos 3D, configure materiales técnicos, ensamble insumos de ferretería y obtenga
-        telemetría de costos en tiempo real.
+      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]" data-i18n="quoter.subtitle">
+        {{ tr('quoter.subtitle') }}
       </p>
     </div>
 
@@ -31,7 +30,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
-        <span>Nuevo Presupuesto</span>
+        <span data-i18n="quoter.reset_btn">{{ tr('quoter.reset_btn') }}</span>
       </a>
     </div>
   </div>
@@ -57,45 +56,41 @@
           <span class="pill neutral font-mono text-[10px] font-bold">
             SEC_01
           </span>
-          <h2 class="panel-title text-xs uppercase tracking-wider">
-            Requisición // Datos del Cliente & Expediente
+          <h2 class="panel-title text-xs uppercase tracking-wider" data-i18n="quoter.sec01_title">
+            {{ tr('quoter.sec01_title') }}
           </h2>
         </div>
-        <span class="panel-eyebrow text-[10px]">CAMPOS OBLIGATORIOS [*]</span>
+        <span class="panel-eyebrow text-[10px]" data-i18n="quoter.required_fields">{{ tr('quoter.required_fields') }}</span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
         <div>
-          <label for="cliente_nombre"
-            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Nombre / Razón Social
-            *</label>
+          <label for="cliente_nombre" data-i18n="quoter.client_name"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.client_name') }}</label>
           <input type="text" id="cliente_nombre" name="cliente_nombre" required value="{{ data.cliente_nombre }}"
             placeholder="Ej: Valentina Morales"
             class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_contacto"
-            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Contacto /
-            Teléfono</label>
+          <label for="cliente_contacto" data-i18n="quoter.client_contact"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.client_contact') }}</label>
           <input type="text" id="cliente_contacto" name="cliente_contacto" value="{{ data.cliente_contacto }}"
             placeholder="+56 9 1234 5678 / @ig"
             class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_email"
-            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Correo
-            Electrónico</label>
+          <label for="cliente_email" data-i18n="quoter.client_email"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.client_email') }}</label>
           <input type="email" id="cliente_email" name="cliente_email" value="{{ data.cliente_email }}"
             placeholder="cliente@empresa.cl"
             class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
         </div>
 
         <div>
-          <label for="cliente_ciudad"
-            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Destino /
-            Ciudad</label>
+          <label for="cliente_ciudad" data-i18n="quoter.client_city"
+            class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.client_city') }}</label>
           <input type="text" id="cliente_ciudad" name="cliente_ciudad" value="{{ data.cliente_ciudad }}"
             placeholder="Buin / Santiago / Regiones"
             class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
@@ -121,11 +116,38 @@
               <span class="pill font-mono text-[10px] font-bold good">
                 CAD_INSPECTION_BAY
               </span>
-              <h2 class="panel-title text-xs uppercase tracking-wider">
-                Inspección de Geometría & Carga de Archivos 3D
+              <h2 class="panel-title text-xs uppercase tracking-wider" data-i18n="quoter.cad_bay">
+                {{ tr('quoter.cad_bay') }}
               </h2>
             </div>
             <span class="pill neutral text-[10px] font-mono">STL // 3MF // STEP // OBJ</span>
+          </div>
+
+          <!-- Parámetros de Cubicación Volumétrica STL (Densidad + Factor Relleno/Perímetros) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3 p-2.5 rounded bg-[var(--soft)] border border-[var(--border)] text-xs font-mono">
+            <div class="flex items-center justify-between gap-2">
+              <label for="stl-default-material" class="text-[10px] font-bold uppercase text-[var(--muted)] shrink-0" data-i18n="quoter.stl_material_label">
+                {{ tr('quoter.stl_material_label') }}
+              </label>
+              <select id="stl-default-material" form=""
+                class="bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs focus:border-[var(--accent)] max-w-[200px] w-full">
+                {% for m in materials %}
+                <option value="{{ m.name }}" {% if loop.index == 2 or (loop.first and materials|length == 1) %}selected{% endif %}>{{ m.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <label for="stl-infill-factor" class="text-[10px] font-bold uppercase text-[var(--muted)] shrink-0" data-i18n="quoter.infill_label">
+                {{ tr('quoter.infill_label') }}
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="stl-infill-factor" form="" step="any" min="0.05" max="1.0"
+                  value="{{ ws_profile.infill_factor if ws_profile else 0.35 }}"
+                  title="0.35 equivale aprox. a 15-20% relleno + perímetros"
+                  class="w-20 text-center tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1 text-xs font-bold focus:border-[var(--accent)]">
+                <span class="text-[10px] text-[var(--muted)]">(0.05–1.0)</span>
+              </div>
+            </div>
           </div>
 
           <!-- Dropzone con Rejilla Milimétrica de Trazado y Miras Técnicas -->
@@ -146,32 +168,31 @@
               </div>
 
               <div>
-                <p class="text-xs font-bold text-[var(--text)] tracking-wide">
-                  ARRASTRAR MODELO 3D O <span class="text-[var(--accent)] underline underline-offset-2">EXPLORAR
-                    ARCHIVO</span>
+                <p class="text-xs font-bold text-[var(--text)] tracking-wide" data-i18n="quoter.drop_title">
+                  {{ tr('quoter.drop_title') }}
                 </p>
-                <p class="text-[11px] text-[var(--muted)] mt-0.5">
-                  Extracción automática de nombre, cubicación volumétrica y adición inmediata a la orden.
+                <p class="text-[11px] text-[var(--muted)] mt-0.5" data-i18n="quoter.drop_subtitle">
+                  {{ tr('quoter.drop_subtitle') }}
                 </p>
               </div>
 
-              <!-- Indicadores de Telemetría Simulada / Bounding Box de Referencia -->
+              <!-- Indicadores de Telemetría Geométrica -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px] font-mono pt-1 w-full max-w-lg">
                 <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
                   <span class="text-[var(--muted)] block text-[9px]">CAJA LIMITADORA</span>
-                  <span class="text-[var(--accent)] font-bold tabular-nums">X×Y×Z mm</span>
+                  <span id="stl-bbox-val" class="text-[var(--accent)] font-bold tabular-nums">X×Y×Z mm</span>
                 </div>
                 <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
-                  <span class="text-[var(--muted)] block text-[9px]">VOLUMEN</span>
-                  <span class="text-[var(--warn)] font-bold tabular-nums">cm³ EST.</span>
+                  <span class="text-[var(--muted)] block text-[9px]">VOL. SÓLIDO</span>
+                  <span id="stl-vol-val" class="text-[var(--warn)] font-bold tabular-nums">cm³ EST.</span>
                 </div>
                 <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
-                  <span class="text-[var(--muted)] block text-[9px]">LONGITUD</span>
-                  <span class="text-[var(--good)] font-bold tabular-nums">~1.75 mm (m)</span>
+                  <span class="text-[var(--muted)] block text-[9px]">FILAMENTO 1.75</span>
+                  <span id="stl-len-val" class="text-[var(--good)] font-bold tabular-nums">~ m</span>
                 </div>
                 <div class="p-1.5 rounded bg-[var(--soft)] border border-[var(--border)] text-[var(--text)]">
-                  <span class="text-[var(--muted)] block text-[9px]">ESTADO MALLA</span>
-                  <span class="text-[var(--good)] font-bold">MANIFOLD OK</span>
+                  <span class="text-[var(--muted)] block text-[9px]">MALLA / TRIS</span>
+                  <span id="stl-tris-val" class="text-[var(--good)] font-bold tabular-nums">MANIFOLD OK</span>
                 </div>
               </div>
             </div>
@@ -192,8 +213,8 @@
                 FAB_QUEUE
               </span>
               <div>
-                <h2 class="panel-title text-xs uppercase tracking-wider">
-                  Cola de Piezas a Fabricar
+                <h2 class="panel-title text-xs uppercase tracking-wider" data-i18n="quoter.fab_queue">
+                  {{ tr('quoter.fab_queue') }}
                 </h2>
                 <span class="text-[10px] text-[var(--muted)]">Configuración técnica por geometría</span>
               </div>
@@ -205,7 +226,7 @@
               <svg class="w-3.5 h-3.5 text-[var(--accent)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
               </svg>
-              <span>+ AGREGAR_PIEZA</span>
+              <span data-i18n="quoter.add_part">{{ tr('quoter.add_part') }}</span>
             </button>
           </div>
 
@@ -250,8 +271,8 @@
                 HARDWARE_BAY
               </span>
               <div>
-                <h2 class="panel-title text-xs uppercase tracking-wider">
-                  Hardware, Fijaciones e Insumos de Montaje
+                <h2 class="panel-title text-xs uppercase tracking-wider" data-i18n="quoter.hw_bay">
+                  {{ tr('quoter.hw_bay') }}
                 </h2>
                 <span class="text-[10px] text-[var(--muted)]">Insertos roscados M3/M4/M5, pernería DIN 912, imanes o
                   rodamientos</span>
@@ -264,7 +285,7 @@
               <svg class="w-3.5 h-3.5 text-[var(--warn)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
               </svg>
-              <span>+ AGREGAR_INSUMO</span>
+              <span data-i18n="quoter.add_hw">{{ tr('quoter.add_hw') }}</span>
             </button>
           </div>
 
@@ -295,8 +316,8 @@
               <span class="pill neutral text-[10px] font-bold">
                 PARAMS
               </span>
-              <h2 class="panel-title text-xs uppercase tracking-wider">
-                Régimen Operativo
+              <h2 class="panel-title text-xs uppercase tracking-wider" data-i18n="quoter.params_title">
+                {{ tr('quoter.params_title') }}
               </h2>
             </div>
             <span class="text-[9px] text-[var(--muted)]">TARIFAS_BASE</span>
@@ -306,9 +327,8 @@
 
             <!-- Tipo de Servicio -->
             <div>
-              <label for="servicio_tipo"
-                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Tipo de
-                Servicio</label>
+              <label for="servicio_tipo" data-i18n="quoter.service_type"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.service_type') }}</label>
               <select id="servicio_tipo" name="servicio_tipo"
                 class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for s in services %}
@@ -321,10 +341,9 @@
             <!-- Horas de Diseño CAD Globales -->
             <div>
               <div class="flex justify-between items-center mb-1">
-                <label for="horas_diseno_cad"
-                  class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">Ingeniería CAD
-                  ($6.000/h)</label>
-                <span class="text-[10px] text-[var(--muted)]">Horas</span>
+                <label for="horas_diseno_cad" data-i18n="quoter.cad_hours"
+                  class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">{{ tr('quoter.cad_hours') }}</label>
+                <span class="text-[10px] text-[var(--muted)]">{{ rates.tarifa_hora_cad|format_clp }}/h</span>
               </div>
               <input type="number" id="horas_diseno_cad" name="horas_diseno_cad" step="any" min="0"
                 value="{{ data.horas_diseno_cad }}"
@@ -333,9 +352,8 @@
 
             <!-- Régimen de Urgencia -->
             <div>
-              <label for="urgencia"
-                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Régimen de
-                Urgencia</label>
+              <label for="urgencia" data-i18n="quoter.urgency"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.urgency') }}</label>
               <select id="urgencia" name="urgencia"
                 class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for u in urgencies %}
@@ -348,47 +366,43 @@
 
             <!-- Método de Entrega -->
             <div>
-              <label for="metodo_entrega"
-                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Método de Entrega
-                / Despacho</label>
+              <label for="metodo_entrega" data-i18n="quoter.delivery"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.delivery') }}</label>
               <select id="metodo_entrega" name="metodo_entrega"
                 class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
                 {% for d in deliveries %}
                 <option value="{{ d.name }}" {% if data.metodo_entrega==d.name %}selected{% endif %}>
-                  {{ d.name }} (+${{ d.packaging_cost|int }})
+                  {{ d.name }} (+{{ d.packaging_cost|format_clp }})
                 </option>
                 {% endfor %}
               </select>
             </div>
 
-            <!-- Ajuste Manual (+/- CLP) y Régimen Tributario -->
+            <!-- Ajuste Manual (+/-) y Régimen Tributario -->
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label for="ajuste_manual"
-                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Ajuste (+/-
-                  CLP)</label>
+                <label for="ajuste_manual" data-i18n="quoter.manual_adj"
+                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.manual_adj') }}</label>
                 <input type="number" id="ajuste_manual" name="ajuste_manual" step="any"
                   value="{{ data.ajuste_manual }}"
                   class="w-full tabular-nums bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
               </div>
 
               <div>
-                <label for="aplica_iva"
-                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Régimen
-                  IVA</label>
+                <label for="aplica_iva" data-i18n="quoter.tax_regime"
+                  class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.tax_regime') }}</label>
                 <select id="aplica_iva" name="aplica_iva"
                   class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs focus:border-[var(--accent)]">
                   <option value="Sin IVA" {% if data.aplica_iva=='Sin IVA' %}selected{% endif %}>Sin IVA</option>
-                  <option value="Con IVA" {% if data.aplica_iva=='Con IVA' %}selected{% endif %}>Con IVA (+19%)</option>
+                  <option value="Con IVA" {% if data.aplica_iva=='Con IVA' %}selected{% endif %}>Con IVA (+{{ rates.tasa_iva|int }}%)</option>
                 </select>
               </div>
             </div>
 
             <!-- Observaciones Técnicas / Notas -->
             <div>
-              <label for="notas"
-                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Notas Técnicas y
-                Tolerancias</label>
+              <label for="notas" data-i18n="quoter.notes"
+                class="block text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1">{{ tr('quoter.notes') }}</label>
               <textarea id="notas" name="notas" rows="2"
                 placeholder="Especificaciones de ensamble, orientación de capas, color o rugosidad solicitada..."
                 class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">{{ data.notas or '' }}</textarea>
@@ -617,6 +631,12 @@
               ${postOptions}
             </select>
           </div>
+          ${part.stl_estimated ? `
+          <div class="sm:col-span-12 px-2.5 py-1.5 rounded bg-[var(--soft)] border border-[var(--warn)] text-[var(--warn)] text-[10px] font-semibold flex items-center gap-1.5">
+            <span>⚠</span>
+            <span data-i18n="quoter.slicer_warning">Estimación geométrica referencial — validar gramos y horas exactas en su laminador (OrcaSlicer / PrusaSlicer)</span>
+          </div>
+          ` : ''}
         </div>
       `;
       container.appendChild(card);
@@ -656,7 +676,8 @@
       gramos_por_pieza: customData.gramos_por_pieza !== undefined ? customData.gramos_por_pieza : 35.0,
       horas_impresion_por_pieza: customData.horas_impresion_por_pieza !== undefined ? customData.horas_impresion_por_pieza : 2.0,
       cantidad: customData.cantidad || 1,
-      post_proceso: customData.post_proceso || defaultPost
+      post_proceso: customData.post_proceso || defaultPost,
+      stl_estimated: Boolean(customData.stl_estimated)
     } : {
       nombre_pieza: `Pieza ${partsState.length + 1}`,
       material: defaultMat,
@@ -1318,85 +1339,130 @@
     }
   }
 
-  function processModelFiles(files) {
+  async function processModelFiles(files) {
     const feedbackPanel = document.getElementById('model-feedback-panel');
-    let processedCount = 0;
+    const validExtensions = ['stl', '3mf', 'step', 'stp', 'obj'];
+    const validFiles = Array.from(files || []).filter((f) => {
+      const ext = (f.name.split('.').pop() || '').toLowerCase();
+      return validExtensions.includes(ext);
+    });
+    if (validFiles.length === 0) return;
+
+    const matSelect = document.getElementById('stl-default-material');
+    const infillInput = document.getElementById('stl-infill-factor');
+    const chosenMat = (matSelect && matSelect.value) || window.CATALOG_MATERIALS[0]?.name || 'PLA+';
+    const chosenInfill = parseSafeFloat(infillInput ? infillInput.value : 0.35, 0.35);
+    const defaultPost = window.CATALOG_POST_PROCS[0]?.name || 'Ninguno';
+
+    if (feedbackPanel) {
+      feedbackPanel.classList.remove('hidden');
+      feedbackPanel.innerHTML = `<div class="text-[11px] text-[var(--accent)] font-bold animate-pulse">Analizando volumen geométrico de ${validFiles.length} archivo(s) 3D...</div>`;
+    }
+
+    let analyzedResults = [];
+    try {
+      const formData = new FormData();
+      validFiles.forEach((f) => formData.append('files', f));
+      formData.append('material', chosenMat);
+      formData.append('infill_factor', String(chosenInfill));
+
+      const response = await fetch('/api/stl/analyze', { method: 'POST', body: formData });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      analyzedResults = await response.json();
+    } catch (err) {
+      console.warn('Fallback local para estimación STL:', err);
+      analyzedResults = validFiles.map((file) => ({
+        filename: file.name,
+        part_name: file.name.replace(/\.[^/.]+$/, '').replace(/[_\-]+/g, ' ').trim() || 'Pieza 3D',
+        format: (file.name.split('.').pop() || 'STL').toUpperCase(),
+        is_exact_mesh: false,
+        triangles: 0,
+        bbox_mm: [0, 0, 0],
+        solid_volume_cm3: Math.max(8.0, Math.round((file.size / (1024 * 1024)) * 35 * 10) / 10),
+        material: chosenMat,
+        density_g_cm3: 1.24,
+        infill_factor: chosenInfill,
+        estimated_grams: 35.0,
+        estimated_hours: 2.0,
+        filament_meters_175mm: 11.5
+      }));
+    }
+
     const loadedCards = [];
+    analyzedResults.forEach((res) => {
+      const isPlaceholderFirstRow =
+        partsState.length === 1 &&
+        (partsState[0].nombre_pieza === 'Prototipo Impreso en 3D' ||
+         partsState[0].nombre_pieza === 'Pieza 1' ||
+         !partsState[0].nombre_pieza);
 
-    Array.from(files).forEach((file) => {
-      const extension = file.name.split('.').pop().toLowerCase();
-      const validExtensions = ['stl', '3mf', 'step', 'stp', 'obj'];
-
-      if (!validExtensions.includes(extension)) {
-        return;
-      }
-
-      const baseName = file.name.substring(0, file.name.lastIndexOf('.'))
-        .replace(/[_\-]+/g, ' ')
-        .trim();
-
-      const sizeKB = Math.round(file.size / 1024);
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      const sizeDisplay = file.size > 1024 * 1024 ? `${sizeMB} MB` : `${sizeKB} KB`;
-
-      let estimatedGrams = 35.0;
-      let estimatedHours = 2.0;
-
-      if (file.size > 8 * 1024 * 1024) {
-        estimatedGrams = 85.0;
-        estimatedHours = 5.5;
-      } else if (file.size > 2 * 1024 * 1024) {
-        estimatedGrams = 50.0;
-        estimatedHours = 3.2;
-      } else if (file.size < 500 * 1024) {
-        estimatedGrams = 18.0;
-        estimatedHours = 1.2;
-      }
-
-      if (partsState.length === 1 && (partsState[0].nombre_pieza === "Pieza 1" || !partsState[0].nombre_pieza)) {
-        partsState[0].nombre_pieza = baseName;
-        partsState[0].gramos_por_pieza = estimatedGrams;
-        partsState[0].horas_impresion_por_pieza = estimatedHours;
+      if (isPlaceholderFirstRow) {
+        partsState[0] = {
+          nombre_pieza: res.part_name,
+          material: res.material || chosenMat,
+          gramos_por_pieza: res.estimated_grams,
+          horas_impresion_por_pieza: res.estimated_hours,
+          cantidad: 1,
+          post_proceso: partsState[0].post_proceso || defaultPost,
+          stl_estimated: true
+        };
       } else {
-        addNewPartRow({
-          nombre_pieza: baseName,
-          gramos_por_pieza: estimatedGrams,
-          horas_impresion_por_pieza: estimatedHours,
-          cantidad: 1
+        partsState.push({
+          nombre_pieza: res.part_name,
+          material: res.material || chosenMat,
+          gramos_por_pieza: res.estimated_grams,
+          horas_impresion_por_pieza: res.estimated_hours,
+          cantidad: 1,
+          post_proceso: defaultPost,
+          stl_estimated: true
         });
       }
 
+      if (res.bbox_mm && res.bbox_mm[0] > 0) {
+        const bboxEl = document.getElementById('stl-bbox-val');
+        if (bboxEl) bboxEl.textContent = `${res.bbox_mm[0]}×${res.bbox_mm[1]}×${res.bbox_mm[2]} mm`;
+      }
+      const volEl = document.getElementById('stl-vol-val');
+      if (volEl) volEl.textContent = `${res.solid_volume_cm3} cm³`;
+      const lenEl = document.getElementById('stl-len-val');
+      if (lenEl) lenEl.textContent = `~${res.filament_meters_175mm} m`;
+      const trisEl = document.getElementById('stl-tris-val');
+      if (trisEl) trisEl.textContent = res.triangles > 0 ? `${res.triangles.toLocaleString('es-CL')} tris` : 'CAD REF';
+
       loadedCards.push(`
-        <div class="flex items-center justify-between py-1 border-b border-[var(--border)] last:border-0">
+        <div class="flex flex-wrap items-center justify-between gap-2 py-1 border-b border-[var(--border)] last:border-0">
           <div class="flex items-center gap-2">
-            <span class="pill font-mono text-[9px] font-bold neutral uppercase">${extension}</span>
-            <span class="font-bold text-[var(--text)]">${escapeHtml(file.name)}</span>
-            <span class="text-[var(--muted)]">(${sizeDisplay})</span>
+            <span class="pill font-mono text-[9px] font-bold neutral uppercase">${escapeHtml(res.format)}</span>
+            <span class="font-bold text-[var(--text)]">${escapeHtml(res.filename)}</span>
+            <span class="text-[10px] text-[var(--muted)]">(Vol: ${res.solid_volume_cm3} cm³ • ρ=${res.density_g_cm3} g/cm³ • ×${res.infill_factor})</span>
           </div>
-          <span class="text-[var(--good)] font-bold text-[10px]">✓ GEOMETRÍA AÑADIDA (~${estimatedGrams}g | ~${estimatedHours}h)</span>
+          <span class="text-[var(--good)] font-bold text-[10px]">✓ ~${res.estimated_grams} g | ~${res.estimated_hours} h</span>
         </div>
       `);
-
-      processedCount++;
     });
 
-    if (processedCount > 0 && feedbackPanel) {
+    if (feedbackPanel && loadedCards.length > 0) {
       feedbackPanel.innerHTML = `
-        <div class="flex items-center justify-between pb-1 mb-1 border-b border-[var(--border)]">
+        <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-[var(--border)]">
           <span class="font-bold uppercase tracking-wider text-[var(--accent)] text-[10px] flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-[var(--good)] animate-pulse"></span>
-            PROCESAMIENTO CAD: ${processedCount} ${processedCount === 1 ? 'MODELO DETECTADO' : 'MODELOS DETECTADOS'}
+            CUBICACIÓN GEOMÉTRICA: ${loadedCards.length} ${loadedCards.length === 1 ? 'PIEZA TRANSFERIDA' : 'PIEZAS TRANSFERIDAS'}
           </span>
-          <span class="text-[9px] text-[var(--muted)]">Parámetros transferidos a la cola de impresión</span>
         </div>
-        <div class="space-y-0.5">
-          ${loadedCards.join('')}
+        <div class="space-y-0.5 mb-2">${loadedCards.join('')}</div>
+        <div class="px-2.5 py-1.5 rounded bg-[var(--surface)] border border-[var(--warn)] text-[var(--warn)] text-[10px] font-semibold flex items-center gap-1.5">
+          <span>⚠</span>
+          <span data-i18n="quoter.slicer_warning">Estimación geométrica referencial — validar gramos y horas exactas en su laminador (OrcaSlicer / PrusaSlicer)</span>
         </div>
       `;
       feedbackPanel.classList.remove('hidden');
+    }
 
-      renderParts();
-      triggerRecalculate();
+    renderParts();
+    recalcularTelemetria();
+    triggerRecalculate();
+    if (window.applyMatrizI18n) {
+      window.applyMatrizI18n(document.documentElement.getAttribute('data-lang') || 'es');
     }
   }
 

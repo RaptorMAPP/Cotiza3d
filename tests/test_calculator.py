@@ -1,5 +1,5 @@
 """
-Pruebas unitarias para el motor de cálculo exacto QuotingEngine en matriz3dlab.
+Pruebas unitarias para el motor de cálculo exacto QuotingEngine en Cotiza3D.
 Verifica las fórmulas a nivel de ítem individual (line-item) y consolidado multi-pieza (order-level) en CLP.
 """
 

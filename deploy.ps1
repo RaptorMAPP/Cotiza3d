@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Script de despliegue automatizado para matriz3dlab con detección multi-puerto (Windows PowerShell).
+  Script de despliegue automatizado para Cotiza3D con detección multi-puerto (Windows PowerShell).
 
 .DESCRIPTION
   Verifica la disponibilidad tanto del puerto de la aplicación (8000) como del puerto de la base de datos PostgreSQL (5432).
@@ -32,7 +32,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "   matriz3dlab - Despliegue Multi-Contenedor (App + DB)   " -ForegroundColor Cyan
+Write-Host "   Cotiza3D - Despliegue Multi-Contenedor (App + DB)      " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Asegurar existencia de archivo .env
@@ -46,17 +46,18 @@ if (-not (Test-Path $envFile)) {
     } else {
         Write-Host "[WARN] Creando .env base..." -ForegroundColor Yellow
         $baseConfig = @"
-APP_NAME=matriz3dlab
+APP_NAME=Cotiza3D
 APP_ENV=production
 APP_HOST=0.0.0.0
-APP_PORT=8000
-DB_PORT=5432
-POSTGRES_DB=matriz3dlab_db
-POSTGRES_USER=matriz_admin
-POSTGRES_PASSWORD=matriz_secret
-DATABASE_URL=postgresql://matriz_admin:matriz_secret@db:5432/matriz3dlab_db
+APP_PORT=8001
+DB_PORT=5433
+POSTGRES_DB=cotiza3d_db
+POSTGRES_USER=cotiza3d_user
+POSTGRES_PASSWORD=cotiza3d_secret
+DATABASE_URL=postgresql://cotiza3d_user:cotiza3d_secret@db:5432/cotiza3d_db
 LOGS_DIR=./logs
 EXPORTS_DIR=./exports
+UPLOADS_DIR=./uploads
 LOG_LEVEL=INFO
 "@
         Set-Content -Path $envFile -Value $baseConfig -Encoding UTF8
@@ -198,12 +199,12 @@ if ($LASTEXITCODE -ne 0) {
 # 8. Resumen de Despliegue
 Write-Host ""
 Write-Host "==========================================================" -ForegroundColor Green
-Write-Host "   ¡Stack matriz3dlab desplegado exitosamente!            " -ForegroundColor Green
+Write-Host "   ¡Stack Cotiza3D desplegado exitosamente!               " -ForegroundColor Green
 Write-Host "==========================================================" -ForegroundColor Green
 Write-Host " > Aplicación Web:         http://localhost:$targetAppPort" -ForegroundColor White
 Write-Host " > Documentación Swagger:  http://localhost:$targetAppPort/docs" -ForegroundColor White
 Write-Host " > Base de Datos (Host):   localhost:$targetDbPort (PostgreSQL 16 Alpine)" -ForegroundColor White
-Write-Host " > Base de Datos (Interna):db:5432 (matriz3dlab_db)" -ForegroundColor Gray
+Write-Host " > Base de Datos (Interna):db:5432 (cotiza3d_db)" -ForegroundColor Gray
 Write-Host " > Estado de Salud:        http://localhost:$targetAppPort/health" -ForegroundColor White
 Write-Host " > Volúmenes:              postgres_data (BD), ./logs, ./exports" -ForegroundColor Gray
 Write-Host "==========================================================" -ForegroundColor Green

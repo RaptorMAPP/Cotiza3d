@@ -1,5 +1,5 @@
 """
-Capa de Servicio para la Gestión, Persistencia y Exportación de Cotizaciones Multi-Pieza en matriz3dlab.
+Capa de Servicio para la Gestión, Persistencia y Exportación de Cotizaciones Multi-Pieza en Cotiza3D.
 Orquesta correlativos secuenciales (COT-YYYY-MM-XXX), creación relacional de piezas,
 filtros avanzados en historial y exportación a planilla CSV.
 """

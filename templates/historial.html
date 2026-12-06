@@ -1,825 +1,723 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="space-y-6">
+<div class="space-y-4">
 
   <!-- =======================================================================
-       ENCABEZADO DE LA VISTA / REGISTRO GENERAL
+       ENCABEZADO DE LA VISTA COMPACTA / HISTORIAL & PIPELINE
        ======================================================================= -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-[var(--border)]">
     <div>
       <div class="flex items-center gap-2">
-        <span class="pill good font-mono text-[10px] font-bold">
-          PESTAÑA 03 // GESTIÓN
+        <span class="pill good font-mono text-[10px] font-bold" data-i18n="history.badge">
+          {{ tr('history.badge') }}
         </span>
-        <span class="text-xs text-[var(--muted)] font-medium">Registro General, Embudo de Ventas & Cierre de Producción</span>
+        <span class="text-xs text-[var(--muted)] font-medium" data-i18n="history.eyebrow">{{ tr('history.eyebrow') }}</span>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1">
+      <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--text)] mt-0.5" data-i18n="history.title">
         Historial y Registro de Cotizaciones
       </h1>
-      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]">
-        Consulte el embudo comercial, audite gastos reales y rentabilidad neta por orden, o gestione expedientes en borrador.
+      <p class="text-xs text-[var(--muted)]" data-i18n="history.subtitle">
+        {{ tr('history.subtitle') }}
       </p>
     </div>
 
-    <!-- Botones de Acción Global -->
-    <div class="flex items-center gap-2.5">
-
-      <!-- Exportar CSV -->
+    <div class="flex items-center gap-2">
       <a href="/api/quotes/export/csv{% if search or status_filter or date_from or date_to %}?search={{ search }}&status={{ status_filter }}&date_from={{ date_from }}&date_to={{ date_to }}{% endif %}"
-        class="secondary btn-secondary text-xs font-bold">
+        class="secondary btn-secondary text-xs font-bold py-1.5 px-3">
         <svg class="w-4 h-4 text-[var(--good)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
         </svg>
-        <span>Exportar CSV</span>
+        <span data-i18n="history.export_csv">{{ tr('history.export_csv') }}</span>
       </a>
 
-      <!-- Nueva Cotización -->
-      <a href="/cotizador"
-        class="primary btn-primary text-xs font-bold">
+      <a href="/cotizador" class="primary btn-primary text-xs font-bold py-1.5 px-3.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
         </svg>
-        <span>Nueva Cotización</span>
+        <span data-i18n="history.new_quote">{{ tr('history.new_quote') }}</span>
       </a>
-
     </div>
   </div>
 
   <!-- =======================================================================
-       PANEL DE MÉTRICAS KPI Y EMBUDO (Atlas Metrics Grid)
+       1. BARRA HORIZONTAL COMPACTA DEL EMBUDO (CLIC PARA FILTRAR)
        ======================================================================= -->
   {% if metrics %}
-  <div class="panel space-y-4">
-    <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
+  <div class="panel p-3 space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
       <div class="flex items-center gap-2">
-        <span class="panel-eyebrow">INDICADORES CLAVE</span>
-        <h2 class="panel-title text-xs uppercase tracking-wider">
-          Resumen de Flujo y Pipeline Comercial
-        </h2>
+        <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[var(--muted)]" data-i18n="history.funnel_title">
+          {{ tr('history.funnel_title') }}
+        </span>
+        <button type="button" id="stage-card-ALL" onclick="filterByStage('')"
+          class="pill neutral text-[10px] font-mono font-bold cursor-pointer border border-[var(--accent)]">
+          <span data-i18n="history.all_stages">{{ tr('history.all_stages') }}</span> ({{ metrics.total_cotizaciones }})
+        </button>
       </div>
-      <span class="text-xs font-medium text-[var(--muted)]">
-        Total Cotizado: <b class="text-[var(--text)] tabular-nums">{{ metrics.total_monto_general|format_clp }}</b> ({{ metrics.total_cotizaciones }} órdenes)
-      </span>
+      <div class="flex flex-wrap items-center gap-3 text-[11px] text-[var(--muted)] font-mono">
+        <span><span data-i18n="history.conversion_rate">{{ tr('history.conversion_rate') }}</span> <b class="text-[var(--good)]">{{ metrics.tasa_conversion }}%</b></span>
+        <span>•</span>
+        <span><span data-i18n="history.real_profit">{{ tr('history.real_profit') }}</span> <b class="text-[var(--good)] tabular-nums">{{ metrics.ganancia_real_entregadas|format_clp }}</b></span>
+      </div>
     </div>
 
-    <!-- Cuadrícula de Métricas Atlas -->
-    <div class="metrics-grid">
-
-      <!-- Borrador -->
-      <div class="metric-card warn">
-        <div class="flex items-center justify-between text-[11px] font-bold text-[var(--warn)]">
-          <span>BORRADOR</span>
-          <span class="pill warn">{{ metrics.statuses['Borrador'].count }}</span>
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 font-mono">
+      {% set stage_styles = {
+        'Borrador': 'text-[var(--warn)] border-l-[var(--warn)]',
+        'Emitida': 'text-[var(--accent)] border-l-[var(--accent)]',
+        'Aprobada': 'text-[var(--good)] border-l-[var(--good)]',
+        'Rechazada': 'text-[var(--bad)] border-l-[var(--bad)]',
+        'Entregada': 'text-[var(--good)] border-l-[var(--good)]'
+      } %}
+      {% for st in ['Borrador', 'Emitida', 'Aprobada', 'Rechazada', 'Entregada'] %}
+      <button type="button" id="stage-card-{{ st }}" data-stage="{{ st }}" onclick="filterByStage('{{ st }}')"
+        class="stage-funnel-card text-left p-2.5 rounded bg-[var(--soft)] hover:bg-[var(--surface)] border border-[var(--border)] border-l-3 {{ stage_styles[st] }} transition-all cursor-pointer">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase">
+          <span data-i18n="status.{{ st }}">{{ tr_status(st) }}</span>
+          <span class="px-1.5 py-0.2 rounded bg-[var(--surface)] border border-[var(--border)] text-[var(--text)] tabular-nums">
+            {{ metrics.statuses[st].count }}
+          </span>
         </div>
-        <strong class="text-xl sm:text-2xl font-bold">{{ metrics.statuses['Borrador'].total|format_clp }}</strong>
-        <small>En formulación y cubicación técnica</small>
-      </div>
-
-      <!-- Emitida -->
-      <div class="metric-card">
-        <div class="flex items-center justify-between text-[11px] font-bold text-[var(--accent)]">
-          <span>EMITIDA</span>
-          <span class="pill neutral">{{ metrics.statuses['Emitida'].count }}</span>
+        <div class="text-sm sm:text-base font-extrabold text-[var(--text)] tabular-nums mt-1 truncate">
+          {{ metrics.statuses[st].total|format_clp }}
         </div>
-        <strong class="text-xl sm:text-2xl font-bold">{{ metrics.statuses['Emitida'].total|format_clp }}</strong>
-        <small>Enviada al cliente / Pendiente</small>
-      </div>
-
-      <!-- Aprobada -->
-      <div class="metric-card good">
-        <div class="flex items-center justify-between text-[11px] font-bold text-[var(--good)]">
-          <span>APROBADA</span>
-          <span class="pill good">{{ metrics.statuses['Aprobada'].count }}</span>
-        </div>
-        <strong class="text-xl sm:text-2xl font-bold">{{ metrics.statuses['Aprobada'].total|format_clp }}</strong>
-        <small>Confirmada / En cola de producción</small>
-      </div>
-
-      <!-- Entregada -->
-      <div class="metric-card good">
-        <div class="flex items-center justify-between text-[11px] font-bold text-[var(--good)]">
-          <span>ENTREGADA</span>
-          <span class="pill good">{{ metrics.statuses['Entregada'].count }}</span>
-        </div>
-        <strong class="text-xl sm:text-2xl font-bold">{{ metrics.statuses['Entregada'].total|format_clp }}</strong>
-        <div class="mt-1 flex items-center justify-between text-[11px] font-semibold border-t border-[var(--border)] pt-1 text-[var(--text)]">
-          <span class="text-[10px] uppercase font-bold text-[var(--muted)]">Ganancia Real:</span>
-          <span class="font-bold tabular-nums text-[var(--good)]">{{ metrics.ganancia_real_entregadas|format_clp }}</span>
-        </div>
-        <small>{{ metrics.entregadas_conciliadas }} de {{ metrics.statuses['Entregada'].count }} conciliadas</small>
-      </div>
-
-    </div>
-
-    <!-- Barra de Distribución / Tasa de Conversión Atlas -->
-    <div class="p-3 rounded bg-[var(--soft)] border border-[var(--border)] text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-      <div class="flex items-center gap-2">
-        <span class="font-semibold text-[var(--text)]">Efectividad de Cierre (Aprobadas + Entregadas):</span>
-        <span class="pill good font-bold tabular-nums">{{ metrics.tasa_conversion }}%</span>
-      </div>
-      <div class="w-full sm:w-72 track">
-        <div class="fill" style="width: {{ metrics.tasa_conversion }}%"></div>
-      </div>
+      </button>
+      {% endfor %}
     </div>
   </div>
   {% endif %}
 
   <!-- =======================================================================
-       BARRA DE FILTROS Y BÚSQUEDA (Atlas Toolbar)
+       2. BÚSQUEDA INSTANTÁNEA & FILTROS DE FECHA COMPACTOS
        ======================================================================= -->
-  <form method="GET" action="/historial" class="panel">
-    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-
-      <!-- Búsqueda General -->
-      <div class="sm:col-span-4">
-        <div class="relative">
-          <input type="text" name="search" value="{{ search }}"
-            placeholder="Buscar por cliente, contacto, ciudad o folio..."
-            class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
-        </div>
-      </div>
-
-      <!-- Filtro de Estado -->
-      <div class="sm:col-span-3">
-        <select name="status"
+  <form method="GET" action="/historial" class="panel p-2.5" onsubmit="return true;">
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
+      <div class="sm:col-span-6 relative">
+        <input type="text" id="instant-quote-search" name="search" value="{{ search }}"
+          oninput="applyTableFilters()"
+          data-i18n-placeholder="history.search_placeholder"
+          placeholder="{{ tr('history.search_placeholder') }}"
           class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
-          <option value="">Todos los Estados</option>
-          {% for st in statuses %}
-          <option value="{{ st }}" {% if status_filter==st %}selected{% endif %}>
-            Estado: {{ st }}
-          </option>
-          {% endfor %}
-        </select>
       </div>
-
-      <!-- Fechas Desde / Hasta -->
+      <input type="hidden" id="status-hidden-input" name="status" value="{{ status_filter }}">
       <div class="sm:col-span-2">
-        <input type="date" name="date_from" value="{{ date_from }}" title="Fecha Desde"
-          class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
+        <input type="date" name="date_from" value="{{ date_from }}" title="Desde"
+          class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs focus:border-[var(--accent)]">
       </div>
-
       <div class="sm:col-span-2">
-        <input type="date" name="date_to" value="{{ date_to }}" title="Fecha Hasta"
-          class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]">
+        <input type="date" name="date_to" value="{{ date_to }}" title="Hasta"
+          class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs focus:border-[var(--accent)]">
       </div>
-
-      <div class="sm:col-span-1">
-        <button type="submit" class="w-full secondary btn-secondary py-1.5 text-xs font-bold">
-          Filtrar
+      <div class="sm:col-span-2 flex gap-1.5">
+        <button type="submit" class="flex-1 secondary btn-secondary py-1.5 text-xs font-bold cursor-pointer">
+          Fechas
         </button>
+        {% if search or status_filter or date_from or date_to %}
+        <a href="/historial" class="px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] text-xs" title="Limpiar filtros">✕</a>
+        {% endif %}
       </div>
-
     </div>
   </form>
 
   <!-- =======================================================================
-       TABLA PRINCIPAL DE COTIZACIONES
+       3. TABLA COMPACTA DE UNA LÍNEA POR ORDEN (15 FILAS POR PÁGINA)
        ======================================================================= -->
   <div class="tablewrap">
     <table class="atlas-table font-mono">
       <thead>
         <tr>
-          <th class="text-center">Detalle</th>
-          <th>Folio / N°</th>
-          <th>Fecha</th>
-          <th>Cliente / Contacto</th>
-          <th class="text-center">N° Piezas</th>
-          <th class="text-right">Peso (g)</th>
-          <th class="text-right">Tiempo (h)</th>
-          <th class="text-right">Total Final</th>
-          <th class="text-center">Estado</th>
-          <th class="text-center">Acciones</th>
+          <th data-i18n="history.col_folio">{{ tr('history.col_folio') }}</th>
+          <th data-i18n="history.col_date">{{ tr('history.col_date') }}</th>
+          <th data-i18n="history.col_client">{{ tr('history.col_client') }}</th>
+          <th class="text-center" data-i18n="history.col_parts">{{ tr('history.col_parts') }}</th>
+          <th class="text-right" data-i18n="history.col_total">{{ tr('history.col_total') }}</th>
+          <th class="text-center" data-i18n="history.col_status">{{ tr('history.col_status') }}</th>
+          <th class="text-center" data-i18n="history.col_actions">{{ tr('history.col_actions') }}</th>
         </tr>
       </thead>
-      <tbody class="text-xs">
+      <tbody id="quotes-compact-tbody" class="text-xs">
         {% if quotes %}
         {% for q in quotes %}
-        <tr>
+        <tr class="quote-row hover:bg-[var(--soft)]/60 transition-colors"
+          data-quote-id="{{ q.id }}"
+          data-status="{{ q.estado }}"
+          data-search="{{ (q.correlative ~ ' ' ~ q.cliente_nombre ~ ' ' ~ (q.cliente_contacto or '') ~ ' ' ~ (q.cliente_email or '') ~ ' ' ~ (q.cliente_ciudad or '')) | lower }}">
 
-          <!-- Botón Expandir Piezas -->
-          <td class="text-center">
-            <button type="button" onclick="toggleDetailsRow({{ q.id }})" title="Ver piezas de esta cotización"
-              class="p-1 rounded text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--soft)] transition-colors border-0 bg-transparent">
-              <svg id="chevron-{{ q.id }}" class="w-4 h-4 transform transition-transform" fill="none"
-                stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-              </svg>
+          <!-- Folio -->
+          <td class="font-bold text-[var(--accent)] whitespace-nowrap">
+            <button type="button" onclick="openQuoteDrawer({{ q.id }}, 'details')"
+              class="hover:underline font-bold text-[var(--accent)] bg-transparent border-0 p-0 cursor-pointer">
+              {{ q.correlative }}
             </button>
           </td>
 
-          <!-- Folio -->
-          <td class="font-bold text-[var(--accent)]">
-            <a href="/cotizacion/{{ q.id }}" class="hover:underline">
-              {{ q.correlative }}
-            </a>
-          </td>
-
           <!-- Fecha -->
-          <td class="text-[var(--muted)] whitespace-nowrap">
-            {{ q.created_at.strftime("%d/%m/%Y %H:%M") }}
+          <td class="text-[var(--muted)] whitespace-nowrap tabular-nums">
+            {{ q.created_at.strftime("%d/%m/%y %H:%M") }}
           </td>
 
-          <!-- Cliente -->
-          <td>
-            <div class="font-bold text-[var(--text)]">{{ q.cliente_nombre }}</div>
-            <div class="text-[11px] text-[var(--muted)]">{{ q.cliente_contacto or q.cliente_email or q.cliente_ciudad }}</div>
+          <!-- Cliente (compacto en una línea) -->
+          <td class="max-w-[230px]">
+            <div class="flex items-center gap-1.5 truncate">
+              <span class="font-bold text-[var(--text)] truncate" title="{{ q.cliente_nombre }}">{{ q.cliente_nombre }}</span>
+              {% if q.cliente_ciudad %}
+              <span class="text-[10px] text-[var(--muted)] shrink-0">• {{ q.cliente_ciudad }}</span>
+              {% endif %}
+            </div>
           </td>
 
-          <!-- Cantidad de Piezas -->
-          <td class="text-center">
-            <span class="pill neutral font-bold text-[10px]">
-              {{ q.items|length }} pza(s) ({{ q.total_piezas_unidades }} un.)
+          <!-- Piezas -->
+          <td class="text-center whitespace-nowrap">
+            <span class="pill neutral font-bold text-[10px] tabular-nums">
+              {{ q.items|length }} ({{ q.total_piezas_unidades }}u)
             </span>
           </td>
 
-          <!-- Peso Total -->
-          <td class="text-right font-medium text-[var(--muted)] tabular-nums">
-            ~{{ q.peso_total_gramos }} g
-          </td>
-
-          <!-- Tiempo Máquina Total -->
-          <td class="text-right font-medium text-[var(--muted)] tabular-nums">
-            ~{{ q.tiempo_total_horas }} h
-          </td>
-
-          <!-- Total Final -->
+          <!-- Total -->
           <td class="text-right font-extrabold text-[var(--text)] tabular-nums whitespace-nowrap">
             {{ q.total_final|format_clp }}
           </td>
 
-          <!-- Estado con Menú Interactivo -->
-          <td class="text-center">
+          <!-- Estado Interactivo -->
+          <td class="text-center whitespace-nowrap">
             <form method="POST" action="/historial/{{ q.id }}/estado" class="inline-block">
               <select name="new_status" onchange="this.form.submit()" class="text-[11px] font-bold rounded px-2 py-0.5 border border-[var(--border)] bg-[var(--surface)] focus:outline-none cursor-pointer
-                      {% if q.estado == 'Emitida' %}text-[var(--accent)]
-                      {% elif q.estado in ['Aprobada', 'Entregada'] %}text-[var(--good)]
-                      {% elif q.estado == 'Rechazada' %}text-[var(--bad)]
-                      {% elif q.estado == 'Borrador' %}text-[var(--warn)]
-                      {% else %}text-[var(--text)]{% endif %}">
+                {% if q.estado == 'Emitida' %}text-[var(--accent)]
+                {% elif q.estado in ['Aprobada', 'Entregada'] %}text-[var(--good)]
+                {% elif q.estado == 'Rechazada' %}text-[var(--bad)]
+                {% elif q.estado == 'Borrador' %}text-[var(--warn)]
+                {% else %}text-[var(--text)]{% endif %}">
                 {% for st in statuses %}
-                <option value="{{ st }}" {% if q.estado==st %}selected{% endif %}>{{ st }}</option>
+                <option value="{{ st }}" data-i18n="status.{{ st }}" {% if q.estado == st %}selected{% endif %}>{{ tr_status(st) }}</option>
                 {% endfor %}
               </select>
             </form>
           </td>
 
-          <!-- Acciones -->
+          <!-- Acciones Compactas -->
           <td class="text-center whitespace-nowrap">
-            <div class="flex items-center justify-center gap-1.5">
+            <div class="inline-flex items-center justify-center gap-1">
+              <!-- Abrir Panel Lateral (Tab Cierre si Aprobada/Entregada, o Detalle) -->
+              <button type="button"
+                onclick="openQuoteDrawer({{ q.id }}, '{{ 'actuals' if q.estado in ['Aprobada', 'Entregada'] else 'details' }}')"
+                class="inline-flex items-center gap-1 px-2 py-1 rounded border {% if q.estado in ['Aprobada', 'Entregada'] %}border-[var(--good)] text-[var(--good)]{% else %}border-[var(--border)] text-[var(--text)]{% endif %} bg-[var(--surface)] hover:bg-[var(--soft)] text-[11px] font-bold cursor-pointer">
+                <span data-i18n="history.btn_manage">{{ tr('history.btn_manage') }}</span>
+                {% if q.tiene_cierre_real %}
+                <span class="w-1.5 h-1.5 rounded-full bg-[var(--good)]" title="Cierre real registrado"></span>
+                {% endif %}
+              </button>
 
-              <!-- Cargar / Editar -->
-              <a href="/cotizador?edit_id={{ q.id }}" title="Cargar / Editar Cotización"
-                class="p-1 rounded border border-[var(--border)] hover:bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--text)] transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <!-- Editar en Cotizador -->
+              <a href="/cotizador?edit_id={{ q.id }}" title="Editar en Cotizador"
+                class="p-1 rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--text)]">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                 </svg>
               </a>
 
-              <!-- Costos Reales / Liquidación (Prominente para Aprobadas / Entregadas) -->
-              {% if q.estado in ['Aprobada', 'Entregada'] %}
-              <button type="button" onclick="openLiquidacionModal({{ q.id }})" title="Costos Reales y Liquidación de Producción"
-                class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[var(--good)] bg-[var(--soft)] text-[var(--good)] text-xs font-bold transition-all shadow-sm cursor-pointer">
+              <!-- PDF directo -->
+              <a href="/api/quotes/{{ q.id }}/pdf" target="_blank" title="Descargar PDF"
+                class="p-1 rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] text-[var(--accent)]">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                </svg>
-                <span>Costos Reales</span>
-                {% if q.tiene_cierre_real %}
-                <span class="inline-block w-2 h-2 rounded-full bg-[var(--good)]" title="Cierre real registrado"></span>
-                {% endif %}
-              </button>
-              {% else %}
-              <!-- Ver Gastos / Rentabilidad para otros estados -->
-              <button type="button" onclick="toggleDetailsRow({{ q.id }})" title="Auditar Gastos Reales y Rentabilidad Neta"
-                class="p-1 rounded border border-[var(--border)] hover:bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--text)] transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </button>
-              {% endif %}
-
-              <!-- Ver Presentación Formal -->
-              <a href="/cotizacion/{{ q.id }}" title="Ver cotización comercial cliente"
-                class="p-1 rounded border border-[var(--border)] hover:bg-[var(--soft)] text-[var(--muted)] hover:text-[var(--text)] transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-              </a>
-
-              <!-- Descargar PDF -->
-              <a href="/api/quotes/{{ q.id }}/pdf" target="_blank" title="Descargar documento PDF"
-                class="p-1 rounded border border-[var(--border)] hover:bg-[var(--soft)] text-[var(--accent)] transition-colors">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
               </a>
 
               <!-- Eliminar -->
-              <form method="POST" action="/historial/{{ q.id }}/eliminar" onsubmit="return confirm('¿Seguro que desea eliminar la cotización {{ q.correlative }}?');" class="inline">
-                <button type="submit" title="Eliminar cotización"
-                  class="p-1 rounded border border-[var(--border)] hover:bg-[var(--soft)] text-[var(--bad)] transition-colors cursor-pointer bg-transparent">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <form method="POST" action="/historial/{{ q.id }}/eliminar"
+                onsubmit="return confirm('¿Eliminar la cotización {{ q.correlative }}?');" class="inline">
+                <button type="submit" title="Eliminar"
+                  class="p-1 rounded border border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--soft)] text-[var(--bad)] cursor-pointer">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                   </svg>
                 </button>
               </form>
-
-            </div>
-          </td>
-
-        </tr>
-
-        <!-- Fila Expandible con Detalle de Piezas y Auditoría de Gastos Reales -->
-        <tr id="details-row-{{ q.id }}" class="hidden bg-[var(--soft)]/40">
-          <td colspan="10" class="p-4 border-b border-[var(--border)]">
-            <div class="space-y-4">
-              
-              <!-- 1. Detalle de Piezas Cotizadas -->
-              <div class="panel">
-                <div class="panel-header">
-                  <span class="panel-title text-xs uppercase tracking-wider text-[var(--accent)]">
-                    Detalle de Piezas en {{ q.correlative }} ({{ q.items|length }} Ítems / {{ q.total_piezas_unidades }} Unidades)
-                  </span>
-                  <span class="text-xs text-[var(--muted)]">
-                    Servicio: <b>{{ q.servicio_tipo }}</b> • Plazo: <b>{{ q.plazo_entrega_estimado }}</b>
-                  </span>
-                </div>
-
-                <div class="tablewrap">
-                  <table class="atlas-table font-mono text-xs">
-                    <thead>
-                      <tr>
-                        <th>#</th>
-                        <th>Pieza</th>
-                        <th>Material</th>
-                        <th>Post-Proceso</th>
-                        <th class="text-center">Cant.</th>
-                        <th class="text-right">Peso (g/u)</th>
-                        <th class="text-right">Tiempo (h/u)</th>
-                        <th class="text-right">Desc. %</th>
-                        <th class="text-right">Subtotal Neto</th>
-                      </tr>
-                    </thead>
-                    <tbody class="tabular-nums">
-                      {% for it in q.items %}
-                      <tr>
-                        <td class="text-[var(--muted)] font-bold">#{{ loop.index }}</td>
-                        <td class="font-bold text-[var(--text)]">{{ it.nombre_pieza }}</td>
-                        <td class="text-[var(--muted)]">{{ it.material }}</td>
-                        <td class="text-[var(--muted)]">{{ it.post_proceso }}</td>
-                        <td class="text-center font-bold text-[var(--text)]">{{ it.cantidad }}</td>
-                        <td class="text-right text-[var(--muted)]">{{ it.gramos_por_pieza }}g</td>
-                        <td class="text-right text-[var(--muted)]">{{ it.horas_impresion_por_pieza }}h</td>
-                        <td class="text-right font-medium {% if it.descuento_porcentaje > 0 %}text-[var(--warn)]{% else %}text-[var(--muted)]{% endif %}">
-                          {{ it.descuento_porcentaje|int }}%
-                        </td>
-                        <td class="text-right font-extrabold text-[var(--text)]">
-                          {{ it.subtotal_pieza_neto|format_clp }}
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              <!-- 2. Registro de Gastos Reales y Rentabilidad Neta (Post-Entrega) -->
-              <div id="quote-{{ q.id }}" class="panel">
-                <div class="panel-header">
-                  <div class="flex items-center gap-2">
-                    <span class="flex h-5 w-5 items-center justify-center rounded bg-[var(--soft)] text-[var(--good)] text-xs font-bold">$</span>
-                    <h3 class="panel-title text-xs uppercase tracking-wider">
-                      Auditoría Financiera y Rentabilidad Real Neta
-                    </h3>
-                    {% if q.tiene_cierre_real %}
-                    <span class="pill good text-[10px] font-bold">
-                      Cierre Real Aplicado
-                    </span>
-                    {% endif %}
-                  </div>
-                  <div class="flex items-center gap-2 text-xs">
-                    {% if q.estado in ['Aprobada', 'Entregada'] %}
-                    <button type="button" onclick="openLiquidacionModal({{ q.id }})"
-                      class="primary btn-primary text-xs font-bold py-1 px-3">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                          d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                      </svg>
-                      <span>Abrir Liquidación y Costos Reales</span>
-                    </button>
-                    {% endif %}
-                    <span class="text-[var(--muted)]">
-                      Estado: <b class="text-[var(--text)]">{{ q.estado }}</b>
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Tarjetas KPI de Rentabilidad Neta Real -->
-                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs mb-3">
-                  <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)]">
-                    <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Precio Cobrado (Neto)</span>
-                    <span class="text-sm font-extrabold text-[var(--text)] tabular-nums font-mono">{{ q.reconciliation.total_cobrado_neto|format_clp }}</span>
-                  </div>
-                  <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)]">
-                    <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Costo Producción Real</span>
-                    <span class="text-sm font-extrabold text-[var(--text)] tabular-nums font-mono">{{ q.reconciliation.costo_produccion_real|format_clp }}</span>
-                  </div>
-                  <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)]">
-                    <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Gastos Extras Registrados</span>
-                    <span class="text-sm font-extrabold text-[var(--text)] tabular-nums font-mono">{{ q.reconciliation.gastos_adicionales_totales|format_clp }}</span>
-                  </div>
-                  <div class="p-2.5 rounded border border-[var(--border)] {% if q.reconciliation.ganancia_real_liquida >= 0 %}bg-[var(--soft)] border-l-3 border-l-[var(--good)]{% else %}bg-[var(--soft)] border-l-3 border-l-[var(--bad)]{% endif %}">
-                    <span class="text-[10px] uppercase font-bold text-[var(--muted)] block">Ganancia Líquida Real</span>
-                    <span class="text-sm font-extrabold tabular-nums font-mono {% if q.reconciliation.ganancia_real_liquida >= 0 %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %}">
-                      {{ q.reconciliation.ganancia_real_liquida|format_clp }} ({{ q.reconciliation.margen_real_pct }}%)
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Tabla de Gastos Extras Imputados -->
-                {% if q.gastos %}
-                <div class="tablewrap mb-3">
-                  <table class="atlas-table font-mono text-xs">
-                    <thead>
-                      <tr>
-                        <th>Categoría</th>
-                        <th>Descripción</th>
-                        <th>Fecha</th>
-                        <th class="text-right">Monto Neto</th>
-                        <th class="text-center">Acción</th>
-                      </tr>
-                    </thead>
-                    <tbody class="tabular-nums">
-                      {% for g in q.gastos %}
-                      <tr>
-                        <td>
-                          <span class="pill neutral text-[10px]">
-                            {{ g.categoria }}
-                          </span>
-                        </td>
-                        <td class="text-[var(--text)]">{{ g.descripcion }}</td>
-                        <td class="text-[var(--muted)] text-[11px]">{{ g.fecha.strftime("%d/%m/%Y") }}</td>
-                        <td class="text-right font-bold text-[var(--text)]">{{ g.monto|format_clp }}</td>
-                        <td class="text-center">
-                          <form method="POST" action="/historial/{{ q.id }}/gastos/{{ g.id }}/eliminar" class="inline" onsubmit="return confirm('¿Eliminar este gasto?');">
-                            <button type="submit" class="text-[var(--bad)] hover:underline text-xs bg-transparent border-0 p-0 cursor-pointer">✕</button>
-                          </form>
-                        </td>
-                      </tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
-                </div>
-                {% endif %}
-
-                <!-- Formulario para Agregar Gasto Real -->
-                <form method="POST" action="/historial/{{ q.id }}/gastos" class="pt-3 border-t border-[var(--border)]">
-                  <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--muted)] mb-1.5">+ Imputar Gasto Real Adicional a esta Orden</div>
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">
-                    
-                    <div class="sm:col-span-3">
-                      <select name="categoria" class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)]" required>
-                        <option value="Insumos adicionales / Ferretería">Insumos adicionales / Ferretería</option>
-                        <option value="Comisión vendedor">Comisión vendedor</option>
-                        <option value="Tercerización">Tercerización</option>
-                        <option value="Envíos / Fletes">Envíos / Fletes</option>
-                        <option value="Otros" selected>Otros</option>
-                      </select>
-                    </div>
-
-                    <div class="sm:col-span-5">
-                      <input type="text" name="descripcion" placeholder="Ej: Tornillos M3 avellanados para ensamble" required
-                        class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-3 py-1.5 text-xs focus:border-[var(--accent)]">
-                    </div>
-
-                    <div class="sm:col-span-2">
-                      <input type="number" name="monto" min="0" placeholder="Monto CLP" required
-                        class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
-                    </div>
-
-                    <div class="sm:col-span-2">
-                      <button type="submit" class="w-full primary btn-primary text-xs font-bold py-1.5 cursor-pointer">
-                        <span>+ Registrar</span>
-                      </button>
-                    </div>
-
-                  </div>
-                </form>
-
-              </div>
-
             </div>
           </td>
         </tr>
-
-        <!-- Modal / Vista: Liquidación y Costos Reales de Producción (Estimado vs. Real) -->
-        {% if q.estado in ['Aprobada', 'Entregada'] %}
-        <div id="modal-liquidacion-{{ q.id }}" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex items-center justify-center" onclick="if(event.target === this) closeLiquidacionModal({{ q.id }});">
-          <div class="atlas-dialog relative w-full max-w-4xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto space-y-6" onclick="event.stopPropagation();">
-
-            <!-- Modal Header -->
-            <div class="flex items-start justify-between pb-3 border-b border-[var(--border)]">
-              <div>
-                <div class="flex items-center gap-2">
-                  <span class="pill good font-bold text-[10px]">
-                    CIERRE REAL DE PRODUCCIÓN
-                  </span>
-                  <span class="text-xs font-mono font-bold text-[var(--accent)]">{{ q.correlative }}</span>
-                  <span class="text-xs text-[var(--muted)]">• {{ q.cliente_nombre }}</span>
-                </div>
-                <h2 class="text-xl sm:text-2xl font-bold mt-1 text-[var(--text)]">Liquidación y Conciliación de Costos Reales</h2>
-                <p class="text-xs text-[var(--muted)]">
-                  Registre los recursos físicos y tiempos de máquina efectivamente consumidos. El precio cobrado al cliente permanece inalterable.
-                </p>
-              </div>
-              <button type="button" onclick="closeLiquidacionModal({{ q.id }})" aria-label="Cerrar modal"
-                class="p-2 text-[var(--muted)] hover:text-[var(--text)] rounded transition-colors cursor-pointer text-lg font-bold border-0 bg-transparent">
-                ✕
-              </button>
-            </div>
-
-            <!-- Resumen Comparativo de Rentabilidad (Live Card) -->
-            <div class="panel space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-[var(--border)]">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text)] flex items-center gap-2">
-                  <span>⚖️ Resumen Comparativo de Rentabilidad</span>
-                  {% if q.tiene_cierre_real %}
-                  <span class="pill good text-[10px]">Cierre Registrado</span>
-                  {% else %}
-                  <span class="pill warn text-[10px]">Pendiente Cierre Real</span>
-                  {% endif %}
-                </h3>
-                <span class="text-xs text-[var(--muted)] font-mono">Facturado Neto: <b class="text-[var(--text)]">{{ q.reconciliation.total_cobrado_neto|format_clp }}</b></span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <!-- 1. Presupuesto Estimado -->
-                <div class="p-3 rounded border border-[var(--border)] bg-[var(--surface)]">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)] block">1. Presupuesto Estimado</span>
-                  <div class="mt-1 flex justify-between items-baseline font-mono">
-                    <span class="text-[var(--muted)]">Costo Est:</span>
-                    <span class="font-bold text-[var(--text)] tabular-nums">{{ q.reconciliation.costo_produccion_estimado|format_clp }}</span>
-                  </div>
-                  <div class="mt-1 flex justify-between items-baseline font-mono border-t border-[var(--border)] pt-1">
-                    <span class="text-[var(--muted)]">Ganancia Est:</span>
-                    <span class="font-bold text-[var(--accent)] tabular-nums">{{ q.reconciliation.ganancia_estimada|format_clp }}</span>
-                  </div>
-                  <div class="text-[10px] text-right text-[var(--muted)] mt-0.5 font-mono">Margen: {{ q.reconciliation.margen_estimado_pct }}%</div>
-                </div>
-
-                <!-- 2. Costo Producción Real + Gastos Extras -->
-                <div class="p-3 rounded border border-[var(--border)] bg-[var(--surface)] border-l-3 border-l-[var(--good)]">
-                  <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--good)] block">2. Producción Real + Extras</span>
-                  <div class="mt-1 flex justify-between items-baseline font-mono">
-                    <span class="text-[var(--muted)]">Costo Real:</span>
-                    <span class="font-bold text-[var(--text)] tabular-nums">{{ q.reconciliation.costo_total_real|format_clp }}</span>
-                  </div>
-                  <div class="mt-1 flex justify-between items-baseline font-mono border-t border-[var(--border)] pt-1">
-                    <span class="text-[var(--good)] font-bold">Ganancia Líquida:</span>
-                    <span class="font-bold tabular-nums {% if q.reconciliation.ganancia_real_liquida >= 0 %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %}">
-                      {{ q.reconciliation.ganancia_real_liquida|format_clp }}
-                    </span>
-                  </div>
-                  <div class="text-[10px] text-right text-[var(--muted)] mt-0.5 font-mono">Margen Real: {{ q.reconciliation.margen_real_pct }}%</div>
-                </div>
-
-                <!-- 3. Variación (Ahorro / Sobrecosto) -->
-                <div class="p-3 rounded border border-[var(--border)] bg-[var(--surface)] border-l-3 {% if q.reconciliation.es_ahorro %}border-l-[var(--good)]{% else %}border-l-[var(--bad)]{% endif %}">
-                  <span class="text-[10px] font-bold uppercase tracking-wider {% if q.reconciliation.es_ahorro %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %} block">
-                    3. Variación vs. Estimado
-                  </span>
-                  <div class="text-base font-bold mt-1 font-mono tabular-nums {% if q.reconciliation.es_ahorro %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %}">
-                    {% if q.reconciliation.es_ahorro %}+{% endif %}{{ q.reconciliation.variacion_ganancia|format_clp }}
-                  </div>
-                  <span class="pill mt-1 {% if q.reconciliation.es_ahorro %}good{% else %}bad{% endif %} text-[10px] font-bold">
-                    {% if q.reconciliation.es_ahorro %}✓ Mayor Ganancia / Ahorro{% else %}⚠ Sobrecosto / Menor Margen{% endif %}
-                  </span>
-                </div>
-              </div>
-
-              <!-- Desglose Mano de Obra CAD -->
-              <div class="mt-2 pt-2 border-t border-[var(--border)] text-[11px] text-[var(--muted)] flex flex-col sm:flex-row justify-between gap-2">
-                <div>
-                  <span>Ganancia considerando costo CAD propio ($6.000/h contratado): </span>
-                  <b class="text-[var(--text)] font-mono tabular-nums">{{ q.reconciliation.ganancia_real_con_cad|format_clp }}</b>
-                </div>
-                <div>
-                  <span>Ganancia sin deducir mano de obra CAD (diseño del dueño): </span>
-                  <b class="text-[var(--good)] font-mono tabular-nums">{{ q.reconciliation.ganancia_real_sin_cad|format_clp }}</b>
-                </div>
-              </div>
-            </div>
-
-            <!-- Consumo Real de Producción (Estimado vs. Real) -->
-            <form method="POST" action="/historial/{{ q.id }}/consumo-real" class="space-y-4">
-              <div class="flex items-center justify-between">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
-                  Consumo Real de Producción (Estimado vs. Real)
-                </h3>
-                <span class="text-[11px] text-[var(--muted)]">Datos pesados y medidos en taller</span>
-              </div>
-
-              <div class="tablewrap">
-                <table class="atlas-table font-mono text-xs">
-                  <thead>
-                    <tr>
-                      <th>Pieza</th>
-                      <th>Material</th>
-                      <th class="text-right">Gramos Est.</th>
-                      <th class="text-center">Gramos Reales (Input)</th>
-                      <th class="text-right">Horas Est.</th>
-                      <th class="text-center">Horas Reales (Input)</th>
-                    </tr>
-                  </thead>
-                  <tbody class="tabular-nums">
-                    {% for it in q.items %}
-                    <tr>
-                      <td class="font-bold text-[var(--text)]">
-                        {{ it.nombre_pieza }} <span class="text-xs font-normal text-[var(--muted)]">({{ it.cantidad }} un.)</span>
-                      </td>
-                      <td class="text-[var(--muted)]">{{ it.material }}</td>
-                      <td class="text-right text-[var(--muted)] tabular-nums">{{ it.peso_subtotal_gramos }} g</td>
-                      <td class="text-center">
-                        <input type="number" step="0.1" min="0" name="item_{{ it.id }}_gramos_reales"
-                          value="{{ it.gramos_reales_totales if it.gramos_reales_totales is not none else it.peso_subtotal_gramos }}"
-                          placeholder="{{ it.peso_subtotal_gramos }}"
-                          class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold focus:border-[var(--accent)] tabular-nums">
-                      </td>
-                      <td class="text-right text-[var(--muted)] tabular-nums">{{ it.tiempo_subtotal_horas }} h</td>
-                      <td class="text-center">
-                        <input type="number" step="0.1" min="0" name="item_{{ it.id }}_horas_reales"
-                          value="{{ it.horas_impresion_reales_totales if it.horas_impresion_reales_totales is not none else it.tiempo_subtotal_horas }}"
-                          placeholder="{{ it.tiempo_subtotal_horas }}"
-                          class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold focus:border-[var(--accent)] tabular-nums">
-                      </td>
-                    </tr>
-                    {% endfor %}
-                  </tbody>
-                </table>
-              </div>
-
-              <!-- Inputs Globales de la Orden -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                <!-- Horas CAD -->
-                <div class="p-3 rounded border border-[var(--border)] bg-[var(--soft)] flex items-center justify-between text-xs">
-                  <div>
-                    <span class="font-bold text-[var(--text)] block">Horas Diseño CAD Reales</span>
-                    <span class="text-[11px] text-[var(--muted)]">Estimadas: {{ q.horas_diseno_cad }} h</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 font-mono">
-                    <input type="number" step="0.5" min="0" name="horas_diseno_cad_reales"
-                      value="{{ q.horas_diseno_cad_reales if q.horas_diseno_cad_reales is not none else q.horas_diseno_cad }}"
-                      placeholder="{{ q.horas_diseno_cad }}"
-                      class="w-20 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold focus:border-[var(--accent)] tabular-nums">
-                    <span class="text-xs text-[var(--muted)]">horas</span>
-                  </div>
-                </div>
-
-                <!-- Embalaje / Envíos -->
-                <div class="p-3 rounded border border-[var(--border)] bg-[var(--soft)] flex items-center justify-between text-xs">
-                  <div>
-                    <span class="font-bold text-[var(--text)] block">Costo Embalaje / Envío Real</span>
-                    <span class="text-[11px] text-[var(--muted)]">Estimado: {{ q.embalaje_clp|format_clp }}</span>
-                  </div>
-                  <div class="flex items-center gap-1.5 font-mono">
-                    <span class="text-xs text-[var(--muted)]">$</span>
-                    <input type="number" step="100" min="0" name="costo_envio_embalaje_real_clp"
-                      value="{{ q.costo_envio_embalaje_real_clp if q.costo_envio_embalaje_real_clp is not none else q.embalaje_clp|int }}"
-                      placeholder="{{ q.embalaje_clp|int }}"
-                      class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold focus:border-[var(--accent)] tabular-nums">
-                    <span class="text-xs text-[var(--muted)]">CLP</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center justify-between pt-3 border-t border-[var(--border)]">
-                <span class="text-[11px] text-[var(--muted)] italic">
-                  * Al guardar, los costos reales se registran internamente sin alterar el expediente formal del cliente.
-                </span>
-                <div class="flex items-center gap-2">
-                  <button type="button" onclick="closeLiquidacionModal({{ q.id }})" class="secondary btn-secondary text-xs">
-                    Cancelar
-                  </button>
-                  <button type="submit" class="primary btn-primary text-xs font-bold">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                    </svg>
-                    <span>Guardar Consumo Real</span>
-                  </button>
-                </div>
-              </div>
-            </form>
-
-          </div>
-        </div>
-        {% endif %}
-
         {% endfor %}
-        {% else %}
-        <tr>
-          <td colspan="10" class="py-8 text-center text-xs text-[var(--muted)]">
-            No se encontraron cotizaciones con los filtros aplicados.
+        {% endif %}
+        <tr id="empty-filter-row" class="{% if quotes %}hidden{% endif %}">
+          <td colspan="7" class="py-8 text-center text-xs text-[var(--muted)]" data-i18n="history.empty">
+            {{ tr('history.empty') }}
           </td>
         </tr>
-        {% endif %}
       </tbody>
     </table>
   </div>
 
-  <!-- Paginación Atlas -->
-  {% if pagination and pagination.total_pages > 1 %}
-  <div class="flex items-center justify-between pt-4 border-t border-[var(--border)] text-xs text-[var(--muted)]">
-    <div>
-      Mostrando página <b>{{ pagination.current_page }}</b> de <b>{{ pagination.total_pages }}</b> ({{ pagination.total_items }} registros)
-    </div>
+  <!-- Barra de Paginación Compacta (15 filas por página) -->
+  <div id="table-pagination-bar" class="flex items-center justify-between pt-2 text-xs text-[var(--muted)] font-mono">
+    <div id="pagination-summary"></div>
     <div class="flex items-center gap-1.5">
-      {% if pagination.has_prev %}
-      <a href="/historial?page={{ pagination.current_page - 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-        class="secondary btn-secondary py-1 px-2.5 text-xs">
-        &laquo; Anterior
-      </a>
-      {% endif %}
-
-      <span class="px-2 font-mono font-bold text-[var(--text)]">{{ pagination.current_page }}</span>
-
-      {% if pagination.has_next %}
-      <a href="/historial?page={{ pagination.current_page + 1 }}{% if search %}&search={{ search }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}"
-        class="secondary btn-secondary py-1 px-2.5 text-xs">
-        Siguiente &raquo;
-      </a>
-      {% endif %}
+      <button type="button" id="btn-prev-page" onclick="changeHistoryPage(-1)"
+        class="secondary btn-secondary py-1 px-2.5 text-xs cursor-pointer" data-i18n="history.prev_page">
+        {{ tr('history.prev_page') }}
+      </button>
+      <span id="pagination-page-indicator" class="px-2 font-bold text-[var(--text)] tabular-nums">1 / 1</span>
+      <button type="button" id="btn-next-page" onclick="changeHistoryPage(1)"
+        class="secondary btn-secondary py-1 px-2.5 text-xs cursor-pointer" data-i18n="history.next_page">
+        {{ tr('history.next_page') }}
+      </button>
     </div>
   </div>
-  {% endif %}
 
 </div>
 
+<!-- =========================================================================
+     4. SLIDE-OVER DRAWER CON PESTAÑAS INTERNAS (DETALLE & CIERRE REAL)
+     ========================================================================= -->
+<div id="quote-slideover-backdrop"
+  class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-[1px] flex justify-end"
+  onclick="if(event.target === this) closeQuoteDrawer();">
+
+  <div class="w-full max-w-3xl bg-[var(--bg)] border-l border-[var(--border)] h-full overflow-y-auto p-4 sm:p-6 shadow-2xl"
+    onclick="event.stopPropagation();">
+
+    {% for q in quotes %}
+    <div id="drawer-quote-{{ q.id }}" class="quote-drawer-panel hidden space-y-4">
+
+      <!-- Cabecera del Slide-Over Drawer -->
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-[var(--border)]">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-base font-mono font-extrabold text-[var(--accent)]">{{ q.correlative }}</span>
+            <span data-i18n="status.{{ q.estado }}" class="pill text-[10px] font-bold
+              {% if q.estado in ['Aprobada', 'Entregada'] %}good{% elif q.estado == 'Rechazada' %}bad{% elif q.estado == 'Borrador' %}warn{% else %}neutral{% endif %}">
+              {{ tr_status(q.estado) }}
+            </span>
+            {% if q.tiene_cierre_real %}
+            <span class="pill good text-[10px] font-bold">Conciliada</span>
+            {% endif %}
+          </div>
+          <h2 class="text-lg font-bold text-[var(--text)] mt-0.5">{{ q.cliente_nombre }}</h2>
+          <p class="text-xs text-[var(--muted)]">
+            {{ q.servicio_tipo }} • {{ q.plazo_entrega_estimado }} • Total: <b class="text-[var(--text)] font-mono">{{ q.total_final|format_clp }}</b>
+          </p>
+        </div>
+        <button type="button" onclick="closeQuoteDrawer()" aria-label="Cerrar panel"
+          class="p-1.5 rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:text-[var(--text)] text-sm font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <!-- Barra de 2 Pestañas Internas -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded bg-[var(--soft)] border border-[var(--border)] text-xs font-mono">
+        <button type="button" id="tab-btn-details-{{ q.id }}" onclick="switchDrawerTab({{ q.id }}, 'details')"
+          class="py-2 px-3 rounded font-bold bg-[var(--accent)] text-white cursor-pointer border-0"
+          data-i18n="history.tab_details">
+          {{ tr('history.tab_details') }}
+        </button>
+        <button type="button" id="tab-btn-actuals-{{ q.id }}" onclick="switchDrawerTab({{ q.id }}, 'actuals')"
+          class="py-2 px-3 rounded font-bold text-[var(--muted)] hover:text-[var(--text)] bg-transparent cursor-pointer border-0"
+          data-i18n="history.tab_actuals">
+          {{ tr('history.tab_actuals') }}
+        </button>
+      </div>
+
+      <!-- ===================================================================
+           TAB 1: DETALLE DE PARTIDAS & PDF
+           =================================================================== -->
+      <div id="tab-pane-details-{{ q.id }}" class="space-y-4 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="/cotizacion/{{ q.id }}" class="primary btn-primary py-1.5 px-3 text-xs font-bold">
+            Ver Orden Comercial
+          </a>
+          <a href="/api/quotes/{{ q.id }}/pdf" target="_blank" class="secondary btn-secondary py-1.5 px-3 text-xs font-bold">
+            Descargar PDF
+          </a>
+          <a href="/cotizador?edit_id={{ q.id }}" class="secondary btn-secondary py-1.5 px-3 text-xs font-bold">
+            Editar en Cotizador
+          </a>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded bg-[var(--soft)] border border-[var(--border)] font-mono">
+          <div>
+            <span class="text-[10px] text-[var(--muted)] block">CONTACTO</span>
+            <b class="text-[var(--text)] truncate block">{{ q.cliente_contacto or q.cliente_email or '-' }}</b>
+          </div>
+          <div>
+            <span class="text-[10px] text-[var(--muted)] block">PESO EST.</span>
+            <b class="text-[var(--text)] tabular-nums">~{{ q.peso_total_gramos }} g</b>
+          </div>
+          <div>
+            <span class="text-[10px] text-[var(--muted)] block">MÁQUINA EST.</span>
+            <b class="text-[var(--text)] tabular-nums">~{{ q.tiempo_total_horas }} h</b>
+          </div>
+          <div>
+            <span class="text-[10px] text-[var(--muted)] block">SUBTOTAL NETO</span>
+            <b class="text-[var(--accent)] tabular-nums">{{ q.total_neto|format_clp }}</b>
+          </div>
+        </div>
+
+        <div class="tablewrap">
+          <table class="atlas-table font-mono text-xs">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Pieza / Insumo</th>
+                <th>Material</th>
+                <th class="text-center">Cant.</th>
+                <th class="text-right">Peso/u</th>
+                <th class="text-right">Horas/u</th>
+                <th class="text-right">Subtotal</th>
+              </tr>
+            </thead>
+            <tbody class="tabular-nums">
+              {% for it in q.items %}
+              <tr>
+                <td class="text-[var(--muted)]">#{{ loop.index }}</td>
+                <td class="font-bold text-[var(--text)]">{{ it.nombre_pieza }}</td>
+                <td class="text-[var(--muted)]">{{ it.material }}</td>
+                <td class="text-center font-bold">{{ it.cantidad }}</td>
+                <td class="text-right text-[var(--muted)]">{{ it.gramos_por_pieza }}g</td>
+                <td class="text-right text-[var(--muted)]">{{ it.horas_impresion_por_pieza }}h</td>
+                <td class="text-right font-bold text-[var(--text)]">{{ it.subtotal_pieza_neto|format_clp }}</td>
+              </tr>
+              {% endfor %}
+              {% for hw in (q.hardware_items or []) %}
+              <tr>
+                <td class="text-[var(--warn)]">HW</td>
+                <td class="font-bold text-[var(--text)]">{{ hw.nombre_insumo }}</td>
+                <td class="text-[var(--muted)]">Hardware</td>
+                <td class="text-center font-bold">{{ hw.cantidad }}</td>
+                <td class="text-right text-[var(--muted)]">-</td>
+                <td class="text-right text-[var(--muted)]">-</td>
+                <td class="text-right font-bold text-[var(--text)]">{{ hw.subtotal_neto_clp|format_clp }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        {% if q.notas %}
+        <div class="p-3 rounded bg-[var(--soft)] border border-[var(--border)] text-xs text-[var(--muted)]">
+          <b class="text-[var(--text)]">Notas:</b> {{ q.notas }}
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ===================================================================
+           TAB 2: CIERRE REAL & RENTABILIDAD NETA
+           =================================================================== -->
+      <div id="tab-pane-actuals-{{ q.id }}" class="hidden space-y-4 text-xs">
+
+        <!-- Tarjetas Comparativas de Rentabilidad -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono">
+          <div class="p-3 rounded bg-[var(--surface)] border border-[var(--border)]">
+            <span class="text-[10px] font-bold uppercase text-[var(--muted)] block">1. Estimado</span>
+            <div class="flex justify-between mt-1">
+              <span class="text-[var(--muted)]">Costo:</span>
+              <b class="tabular-nums">{{ q.reconciliation.costo_produccion_estimado|format_clp }}</b>
+            </div>
+            <div class="flex justify-between mt-0.5 pt-0.5 border-t border-[var(--border)]">
+              <span class="text-[var(--muted)]">Ganancia:</span>
+              <b class="text-[var(--accent)] tabular-nums">{{ q.reconciliation.ganancia_estimada|format_clp }} ({{ q.reconciliation.margen_estimado_pct }}%)</b>
+            </div>
+          </div>
+
+          <div class="p-3 rounded bg-[var(--surface)] border border-[var(--border)] border-l-3 border-l-[var(--good)]">
+            <span class="text-[10px] font-bold uppercase text-[var(--good)] block">2. Real + Extras</span>
+            <div class="flex justify-between mt-1">
+              <span class="text-[var(--muted)]">Costo Total:</span>
+              <b class="tabular-nums">{{ q.reconciliation.costo_total_real|format_clp }}</b>
+            </div>
+            <div class="flex justify-between mt-0.5 pt-0.5 border-t border-[var(--border)]">
+              <span class="text-[var(--muted)]">Líquida:</span>
+              <b class="tabular-nums {% if q.reconciliation.ganancia_real_liquida >= 0 %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %}">
+                {{ q.reconciliation.ganancia_real_liquida|format_clp }} ({{ q.reconciliation.margen_real_pct }}%)
+              </b>
+            </div>
+          </div>
+
+          <div class="p-3 rounded bg-[var(--surface)] border border-[var(--border)] border-l-3 {% if q.reconciliation.es_ahorro %}border-l-[var(--good)]{% else %}border-l-[var(--bad)]{% endif %}">
+            <span class="text-[10px] font-bold uppercase text-[var(--muted)] block">3. Variación</span>
+            <div class="text-sm font-extrabold mt-1 tabular-nums {% if q.reconciliation.es_ahorro %}text-[var(--good)]{% else %}text-[var(--bad)]{% endif %}">
+              {% if q.reconciliation.es_ahorro %}+{% endif %}{{ q.reconciliation.variacion_ganancia|format_clp }}
+            </div>
+            <span class="text-[10px] text-[var(--muted)]">Con CAD deducido: <b>{{ q.reconciliation.ganancia_real_con_cad|format_clp }}</b></span>
+          </div>
+        </div>
+
+        <!-- Formulario de Conciliación Real (Reutiliza save_quote_actuals_web) -->
+        <form method="POST" action="/historial/{{ q.id }}/consumo-real" class="panel p-3.5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+              Consumo Real de Producción (Estimado vs. Real)
+            </h3>
+            <span class="text-[10px] font-mono text-[var(--muted)]">Cobrado Neto: {{ q.reconciliation.total_cobrado_neto|format_clp }}</span>
+          </div>
+
+          <div class="tablewrap">
+            <table class="atlas-table font-mono text-xs">
+              <thead>
+                <tr>
+                  <th>Pieza</th>
+                  <th class="text-right">Est. (g)</th>
+                  <th class="text-center">Gramos Reales</th>
+                  <th class="text-right">Est. (h)</th>
+                  <th class="text-center">Horas Reales</th>
+                </tr>
+              </thead>
+              <tbody class="tabular-nums">
+                {% for it in q.items %}
+                <tr>
+                  <td class="font-bold text-[var(--text)]">{{ it.nombre_pieza }} ({{ it.cantidad }}u)</td>
+                  <td class="text-right text-[var(--muted)]">{{ it.peso_subtotal_gramos }}g</td>
+                  <td class="text-center">
+                    <input type="number" step="any" min="0" name="item_{{ it.id }}_gramos_reales"
+                      value="{{ it.gramos_reales_totales if it.gramos_reales_totales is not none else it.peso_subtotal_gramos }}"
+                      class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold tabular-nums focus:border-[var(--accent)]">
+                  </td>
+                  <td class="text-right text-[var(--muted)]">{{ it.tiempo_subtotal_horas }}h</td>
+                  <td class="text-center">
+                    <input type="number" step="any" min="0" name="item_{{ it.id }}_horas_reales"
+                      value="{{ it.horas_impresion_reales_totales if it.horas_impresion_reales_totales is not none else it.tiempo_subtotal_horas }}"
+                      class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold tabular-nums focus:border-[var(--accent)]">
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono">
+            <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)] flex items-center justify-between">
+              <div>
+                <span class="font-bold text-[var(--text)] block text-[11px]">Horas CAD Reales</span>
+                <span class="text-[10px] text-[var(--muted)]">Est: {{ q.horas_diseno_cad }} h</span>
+              </div>
+              <input type="number" step="any" min="0" name="horas_diseno_cad_reales"
+                value="{{ q.horas_diseno_cad_reales if q.horas_diseno_cad_reales is not none else q.horas_diseno_cad }}"
+                class="w-20 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold tabular-nums">
+            </div>
+
+            <div class="p-2.5 rounded bg-[var(--soft)] border border-[var(--border)] flex items-center justify-between">
+              <div>
+                <span class="font-bold text-[var(--text)] block text-[11px]">Embalaje / Envío Real</span>
+                <span class="text-[10px] text-[var(--muted)]">Est: {{ q.embalaje_clp|format_clp }}</span>
+              </div>
+              <input type="number" step="any" min="0" name="costo_envio_embalaje_real_clp"
+                value="{{ q.costo_envio_embalaje_real_clp if q.costo_envio_embalaje_real_clp is not none else q.embalaje_clp }}"
+                class="w-24 text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-bold tabular-nums">
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2 border-t border-[var(--border)]">
+            <button type="submit" class="primary btn-primary py-1.5 px-4 text-xs font-bold cursor-pointer">
+              <span data-i18n="history.save_actuals">{{ tr('history.save_actuals') }}</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Gastos Extras Adicionales (GastoCotizacion) -->
+        <div class="panel p-3.5 space-y-3">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+              Gastos Extras Imputados ({{ (q.gastos or [])|length }})
+            </h3>
+            <span class="font-mono font-bold text-[var(--text)] tabular-nums">
+              {{ q.reconciliation.gastos_extras_reales|format_clp }}
+            </span>
+          </div>
+
+          {% if q.gastos %}
+          <div class="tablewrap">
+            <table class="atlas-table font-mono text-xs">
+              <thead>
+                <tr>
+                  <th>Categoría</th>
+                  <th>Descripción</th>
+                  <th class="text-right">Monto</th>
+                  <th class="text-center">✕</th>
+                </tr>
+              </thead>
+              <tbody class="tabular-nums">
+                {% for g in q.gastos %}
+                <tr>
+                  <td><span class="pill neutral text-[10px]">{{ g.categoria }}</span></td>
+                  <td>{{ g.descripcion }}</td>
+                  <td class="text-right font-bold">{{ g.monto|format_clp }}</td>
+                  <td class="text-center">
+                    <form method="POST" action="/historial/{{ q.id }}/gastos/{{ g.id }}/eliminar" class="inline"
+                      onsubmit="return confirm('¿Eliminar este gasto?');">
+                      <button type="submit" class="text-[var(--bad)] font-bold bg-transparent border-0 p-0 cursor-pointer">✕</button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% endif %}
+
+          <form method="POST" action="/historial/{{ q.id }}/gastos" class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-4">
+              <select name="categoria" class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs" required>
+                <option value="Insumos adicionales / Ferretería">Insumos / Ferretería</option>
+                <option value="Comisión vendedor">Comisión vendedor</option>
+                <option value="Tercerización">Tercerización</option>
+                <option value="Envíos / Fletes">Envíos / Fletes</option>
+                <option value="Otros" selected>Otros</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <input type="text" name="descripcion" placeholder="Descripción del gasto..." required
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2.5 py-1.5 text-xs">
+            </div>
+            <div class="sm:col-span-2">
+              <input type="number" step="any" min="0" name="monto" placeholder="Monto" required
+                class="w-full bg-[var(--surface)] text-[var(--text)] border border-[var(--border)] rounded px-2 py-1.5 text-xs tabular-nums">
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full secondary btn-secondary py-1.5 text-xs font-bold cursor-pointer">
+                <span data-i18n="history.add_expense">{{ tr('history.add_expense') }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+    </div>
+    {% endfor %}
+
+  </div>
+</div>
+
 <script>
-  function toggleDetailsRow(id) {
-    const row = document.getElementById(`details-row-${id}`);
-    const chevron = document.getElementById(`chevron-${id}`);
-    if (row) {
-      if (row.classList.contains('hidden')) {
-        row.classList.remove('hidden');
-        if (chevron) chevron.classList.add('rotate-180');
+  const PAGE_SIZE = 15;
+  let activeStageFilter = {{ (status_filter or '') | tojson | safe }};
+  let currentHistoryPage = 1;
+
+  function filterByStage(stage) {
+    activeStageFilter = (activeStageFilter === stage) ? '' : stage;
+    const hiddenStatus = document.getElementById('status-hidden-input');
+    if (hiddenStatus) hiddenStatus.value = activeStageFilter;
+    currentHistoryPage = 1;
+    updateStageCardHighlight();
+    applyTableFilters();
+  }
+
+  function updateStageCardHighlight() {
+    const allBtn = document.getElementById('stage-card-ALL');
+    if (allBtn) {
+      allBtn.style.borderColor = activeStageFilter === '' ? 'var(--accent)' : 'var(--border)';
+    }
+    document.querySelectorAll('.stage-funnel-card').forEach((card) => {
+      const st = card.getAttribute('data-stage');
+      if (st === activeStageFilter) {
+        card.classList.add('ring-2', 'ring-[var(--accent)]');
       } else {
-        row.classList.add('hidden');
-        if (chevron) chevron.classList.remove('rotate-180');
+        card.classList.remove('ring-2', 'ring-[var(--accent)]');
       }
+    });
+  }
+
+  function applyTableFilters() {
+    const searchInput = document.getElementById('instant-quote-search');
+    const query = (searchInput ? searchInput.value : '').trim().toLowerCase();
+    const rows = Array.from(document.querySelectorAll('.quote-row'));
+
+    const matched = rows.filter((row) => {
+      const rowStatus = row.getAttribute('data-status') || '';
+      const rowSearch = row.getAttribute('data-search') || '';
+      const statusOk = !activeStageFilter || rowStatus === activeStageFilter;
+      const searchOk = !query || rowSearch.includes(query);
+      return statusOk && searchOk;
+    });
+
+    const totalPages = Math.max(1, Math.ceil(matched.length / PAGE_SIZE));
+    if (currentHistoryPage > totalPages) currentHistoryPage = totalPages;
+    const startIdx = (currentHistoryPage - 1) * PAGE_SIZE;
+    const endIdx = startIdx + PAGE_SIZE;
+
+    rows.forEach((r) => r.classList.add('hidden'));
+    matched.slice(startIdx, endIdx).forEach((r) => r.classList.remove('hidden'));
+
+    const emptyRow = document.getElementById('empty-filter-row');
+    if (emptyRow) {
+      emptyRow.classList.toggle('hidden', matched.length > 0);
+    }
+
+    const summaryEl = document.getElementById('pagination-summary');
+    if (summaryEl) {
+      const shownFrom = matched.length === 0 ? 0 : startIdx + 1;
+      const shownTo = Math.min(endIdx, matched.length);
+      summaryEl.textContent = `${shownFrom}–${shownTo} / ${matched.length}`;
+    }
+
+    const pageInd = document.getElementById('pagination-page-indicator');
+    if (pageInd) pageInd.textContent = `${currentHistoryPage} / ${totalPages}`;
+
+    const prevBtn = document.getElementById('btn-prev-page');
+    const nextBtn = document.getElementById('btn-next-page');
+    if (prevBtn) prevBtn.disabled = currentHistoryPage <= 1;
+    if (nextBtn) nextBtn.disabled = currentHistoryPage >= totalPages;
+  }
+
+  function changeHistoryPage(delta) {
+    currentHistoryPage = Math.max(1, currentHistoryPage + delta);
+    applyTableFilters();
+  }
+
+  function switchDrawerTab(quoteId, tabName) {
+    const detailsPane = document.getElementById(`tab-pane-details-${quoteId}`);
+    const actualsPane = document.getElementById(`tab-pane-actuals-${quoteId}`);
+    const detailsBtn = document.getElementById(`tab-btn-details-${quoteId}`);
+    const actualsBtn = document.getElementById(`tab-btn-actuals-${quoteId}`);
+    if (!detailsPane || !actualsPane) return;
+
+    const showActuals = tabName === 'actuals';
+    detailsPane.classList.toggle('hidden', showActuals);
+    actualsPane.classList.toggle('hidden', !showActuals);
+
+    if (detailsBtn && actualsBtn) {
+      detailsBtn.className = !showActuals
+        ? 'py-2 px-3 rounded font-bold bg-[var(--accent)] text-white cursor-pointer border-0'
+        : 'py-2 px-3 rounded font-bold text-[var(--muted)] hover:text-[var(--text)] bg-transparent cursor-pointer border-0';
+      actualsBtn.className = showActuals
+        ? 'py-2 px-3 rounded font-bold bg-[var(--accent)] text-white cursor-pointer border-0'
+        : 'py-2 px-3 rounded font-bold text-[var(--muted)] hover:text-[var(--text)] bg-transparent cursor-pointer border-0';
     }
   }
 
-  function openLiquidacionModal(id) {
-    const modal = document.getElementById(`modal-liquidacion-${id}`);
-    if (modal) {
-      modal.classList.remove('hidden');
-      document.body.classList.add('overflow-hidden');
-    }
+  function openQuoteDrawer(quoteId, initialTab = 'details') {
+    const backdrop = document.getElementById('quote-slideover-backdrop');
+    const panel = document.getElementById(`drawer-quote-${quoteId}`);
+    if (!backdrop || !panel) return;
+
+    document.querySelectorAll('.quote-drawer-panel').forEach((p) => p.classList.add('hidden'));
+    panel.classList.remove('hidden');
+    backdrop.classList.remove('hidden');
+    document.body.classList.add('overflow-hidden');
+    switchDrawerTab(quoteId, initialTab);
   }
 
-  function closeLiquidacionModal(id) {
-    const modal = document.getElementById(`modal-liquidacion-${id}`);
-    if (modal) {
-      modal.classList.add('hidden');
-      document.body.classList.remove('overflow-hidden');
-    }
+  function closeQuoteDrawer() {
+    const backdrop = document.getElementById('quote-slideover-backdrop');
+    if (backdrop) backdrop.classList.add('hidden');
+    document.body.classList.remove('overflow-hidden');
   }
 
-  // Cerrar modal al presionar la tecla ESC
-  document.addEventListener('keydown', function(e) {
-    if (e.key === 'Escape') {
-      document.querySelectorAll('[id^="modal-liquidacion-"]').forEach(m => {
-        m.classList.add('hidden');
-      });
-      document.body.classList.remove('overflow-hidden');
-    }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeQuoteDrawer();
   });
 
-  // Apertura automática según Hash o Query Params
-  window.addEventListener('DOMContentLoaded', () => {
-    const hash = window.location.hash;
-    const urlParams = new URLSearchParams(window.location.search);
-    if (hash && hash.startsWith('#quote-')) {
+  document.addEventListener('DOMContentLoaded', () => {
+    updateStageCardHighlight();
+    applyTableFilters();
+
+    const hash = window.location.hash || '';
+    if (hash.startsWith('#quote-')) {
       const qid = hash.replace('#quote-', '');
-      toggleDetailsRow(qid);
-      const el = document.getElementById(`quote-${qid}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    } else if (hash && hash.startsWith('#liquidacion-')) {
-      const qid = hash.replace('#liquidacion-', '');
-      openLiquidacionModal(qid);
-    }
-    if (urlParams.has('cierre_guardado') && hash) {
-      const qid = hash.replace('#quote-', '');
-      openLiquidacionModal(qid);
+      openQuoteDrawer(qid, 'actuals');
     }
   });
 </script>

@@ -1,5 +1,5 @@
 """
-Sistema centralizado de auditoría y registro de eventos (Logging) para matriz3dlab.
+Sistema centralizado de auditoría y registro de eventos (Logging) para Cotiza3D.
 Implementa rotación diaria persistente en disco y salida enriquecida a consola (stdout).
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 from backend.config import settings
 
 
-def setup_logger(name: str = "matriz3dlab") -> logging.Logger:
+def setup_logger(name: str = "cotiza3d") -> logging.Logger:
     """Configura y retorna el logger principal con rotación diaria y salida a stdout."""
     logger = logging.getLogger(name)
 
@@ -34,7 +34,7 @@ def setup_logger(name: str = "matriz3dlab") -> logging.Logger:
     # 2. Handler rotativo diario en archivo
     logs_dir = Path(settings.LOGS_DIR)
     logs_dir.mkdir(parents=True, exist_ok=True)
-    log_file_path = logs_dir / "matriz3dlab.log"
+    log_file_path = logs_dir / "cotiza3d.log"
 
     file_handler = TimedRotatingFileHandler(
         filename=str(log_file_path),
@@ -52,5 +52,5 @@ def setup_logger(name: str = "matriz3dlab") -> logging.Logger:
     return logger
 
 
-logger = setup_logger("matriz3dlab")
+logger = setup_logger("cotiza3d")
 

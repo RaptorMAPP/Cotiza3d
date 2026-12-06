@@ -1,5 +1,5 @@
 """
-Enrutador REST API para la gestión de Tarifas Generales y Catálogos en matriz3dlab.
+Enrutador REST API para la gestión de Tarifas Generales y Catálogos en Cotiza3D.
 """
 
 from typing import List

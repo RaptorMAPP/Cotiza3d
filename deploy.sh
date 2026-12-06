@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# Script de despliegue automatizado para matriz3dlab (Linux / macOS)
+# Script de despliegue automatizado para Cotiza3D (Linux / macOS)
 # Detección multi-puerto (App + PostgreSQL) y resolución dinámica de colisiones
 # ==============================================================================
 
@@ -13,7 +13,7 @@ RED='\033[0;31m'
 NC='\033[0m'
 
 echo -e "${CYAN}==========================================================${NC}"
-echo -e "${CYAN}   matriz3dlab - Despliegue Multi-Contenedor (App + DB)   ${NC}"
+echo -e "${CYAN}   Cotiza3D - Despliegue Multi-Contenedor (App + DB)      ${NC}"
 echo -e "${CYAN}==========================================================${NC}"
 
 TARGET_APP_PORT=0
@@ -53,17 +53,18 @@ if [[ ! -f "$ENV_FILE" ]]; then
   else
     echo -e "${YELLOW}[WARN] Creando .env base...${NC}"
     cat <<EOF > "$ENV_FILE"
-APP_NAME=matriz3dlab
+APP_NAME=Cotiza3D
 APP_ENV=production
 APP_HOST=0.0.0.0
-APP_PORT=8000
-DB_PORT=5432
-POSTGRES_DB=matriz3dlab_db
-POSTGRES_USER=matriz_admin
-POSTGRES_PASSWORD=matriz_secret
-DATABASE_URL=postgresql://matriz_admin:matriz_secret@db:5432/matriz3dlab_db
+APP_PORT=8001
+DB_PORT=5433
+POSTGRES_DB=cotiza3d_db
+POSTGRES_USER=cotiza3d_user
+POSTGRES_PASSWORD=cotiza3d_secret
+DATABASE_URL=postgresql://cotiza3d_user:cotiza3d_secret@db:5432/cotiza3d_db
 LOGS_DIR=./logs
 EXPORTS_DIR=./exports
+UPLOADS_DIR=./uploads
 LOG_LEVEL=INFO
 EOF
   fi
@@ -191,12 +192,12 @@ docker compose up -d --build
 # 8. Resumen
 echo ""
 echo -e "${GREEN}==========================================================${NC}"
-echo -e "${GREEN}   ¡Stack matriz3dlab desplegado exitosamente!            ${NC}"
+echo -e "${GREEN}   ¡Stack Cotiza3D desplegado exitosamente!               ${NC}"
 echo -e "${GREEN}==========================================================${NC}"
 echo -e " > Aplicación Web:         http://localhost:$TARGET_APP_PORT"
 echo -e " > Documentación Swagger:  http://localhost:$TARGET_APP_PORT/docs"
 echo -e " > Base de Datos (Host):   localhost:$TARGET_DB_PORT (PostgreSQL 16 Alpine)"
-echo -e " > Base de Datos (Interna):db:5432 (matriz3dlab_db)"
+echo -e " > Base de Datos (Interna):db:5432 (cotiza3d_db)"
 echo -e " > Estado de Salud:        http://localhost:$TARGET_APP_PORT/health"
 echo -e " > Volúmenes:              postgres_data (BD), ./logs, ./exports"
 echo -e "${GREEN}==========================================================${NC}"

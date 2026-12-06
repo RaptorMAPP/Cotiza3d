@@ -1,5 +1,5 @@
 """
-Modelo de datos SQLAlchemy para las cotizaciones multi-pieza en matriz3dlab.
+Modelo de datos SQLAlchemy para las cotizaciones multi-pieza en Cotiza3D.
 Implementa una relación de uno a muchos (Parent-Child) entre Cotización y Piezas (CotizacionItem).
 """
 

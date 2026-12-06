@@ -1,27 +1,29 @@
 """
-Punto de Entrada Principal de la Aplicación FastAPI para matriz3dlab.
+Punto de Entrada Principal de la Aplicación FastAPI para Cotiza3D.
 Orquesta middlewares, ciclo de vida (lifespan), archivos estáticos y enrutadores.
 """
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, status
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from backend.config import settings
 from backend.logger import logger
 from backend.database import init_db, test_db_connection, seed_initial_data_if_empty
 from backend.routers.web import web_router
+from backend.routers.web_views.setup import LocalLoginRedirect, SetupOnboardingRedirect
 from backend.routers.quotes_api import api_router
 from backend.routers.parameters_api import parameters_api
+from backend.routers.stl_api import stl_api_router
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manejo del ciclo de vida del servidor web."""
     logger.info("==================================================")
-    logger.info("Iniciando servicio matriz3dlab en modo: %s", settings.APP_ENV)
+    logger.info("Iniciando servicio Cotiza3D en modo: %s", settings.APP_ENV)
     logger.info("Configuración de Base de Datos: %s", settings.get_database_url().split("@")[-1] if "@" in settings.get_database_url() else settings.get_database_url())
     logger.info("Puerto configurado: %d", settings.APP_PORT)
     logger.info("==================================================")
@@ -39,23 +41,39 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    logger.info("Apagando servicio matriz3dlab de manera ordenada.")
+    logger.info("Apagando servicio Cotiza3D de manera ordenada.")
 
 
 app = FastAPI(
-    title="matriz3dlab - Sistema de Cotización y Taller 3D",
-    description="Aplicación web multi-pestaña inspirada en libro Excel de taller 3D con ReportLab, SQLite y Docker.",
+    title="Cotiza3D - Sistema de Cotización y Taller 3D",
+    description="Plataforma open-source auto-alojada de cotización multi-pieza y gestión de taller 3D (Powered by Matriz DII).",
     version="2.0.0",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc"
 )
 
-# Archivos estáticos
+# Archivos estáticos y subidas persistentes (logotipos corporativos)
 base_dir = Path(__file__).resolve().parent.parent
 static_dir = base_dir / "static"
 static_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+uploads_dir = Path(settings.UPLOADS_DIR).resolve()
+uploads_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=str(uploads_dir)), name="uploads")
+
+
+@app.exception_handler(SetupOnboardingRedirect)
+async def handle_setup_redirect(_request: Request, _exc: SetupOnboardingRedirect):
+    """Redirige instalaciones limpias sin perfil ni cotizaciones hacia el asistente /setup."""
+    return RedirectResponse(url="/setup", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@app.exception_handler(LocalLoginRedirect)
+async def handle_login_redirect(_request: Request, _exc: LocalLoginRedirect):
+    """Redirige sesiones no autenticadas a /login cuando el bloqueo local está activo."""
+    return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @app.middleware("http")
@@ -98,6 +116,7 @@ def health_check():
 app.include_router(web_router)
 app.include_router(api_router)
 app.include_router(parameters_api)
+app.include_router(stl_api_router)
 
 
 if __name__ == "__main__":

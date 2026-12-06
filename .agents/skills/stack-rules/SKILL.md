@@ -1,6 +1,6 @@
 ---
 name: stack-rules
-description: Stack-specific conventions, constraints, and best practices for Python 3.11, FastAPI, SQLAlchemy 2, Pydantic v2, Jinja2, HTMX, ReportLab, and PostgreSQL in matriz3dlab.
+description: Stack-specific conventions, constraints, and best practices for Python 3.11, FastAPI, SQLAlchemy 2, Pydantic v2, Jinja2, HTMX, ReportLab, and PostgreSQL in Cotiza3D.
 ---
 ### Python 3.11 & Typing Rules
 - Enforce full type annotations across all functions (`int`, `float`, `str`, `List[...]`, `Optional[...]`, `Dict[...]`).

@@ -2,7 +2,7 @@
 Pestaña 3: Controlador Web para Historial de Cotizaciones, Pipeline de Ventas y Gastos Reales.
 """
 
-from typing import Optional
+from typing import Any, Dict, List, Optional, Tuple
 from fastapi import APIRouter, Request, Depends, Form, status
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, Response
 from sqlalchemy.orm import Session
@@ -53,9 +53,29 @@ def historial_view(
             "date_to": date_to or "",
             "statuses": statuses,
             "active_tab": "historial",
-            "page_title": "Historial y Registro - matriz3dlab"
+            "page_title": "Historial y Registro - Cotiza3D"
         }
     )
+
+
+async def _extract_status_from_request(request: Request) -> Tuple[str, bool]:
+    """Extrae el nuevo estado solicitado soportando payloads JSON o formularios HTML."""
+    is_json = "application/json" in request.headers.get("content-type", "")
+    try:
+        payload = await request.json() if is_json else await request.form()
+        raw_status = payload.get("estado") if is_json else payload.get("new_status")
+        fallback_status = payload.get("new_status") if is_json else payload.get("estado")
+        return str(raw_status or fallback_status or ""), is_json
+    except Exception as exc:
+        logger.debug("No se pudo leer el estado desde la solicitud web: %s", exc)
+        return "", is_json
+
+
+def _status_error_response(is_json: bool, status_code: int, detail: str, error_slug: str) -> Response:
+    """Construye la respuesta de error en formato JSON o redirección HTTP según el cliente."""
+    if is_json:
+        return JSONResponse(status_code=status_code, content={"success": False, "detail": detail})
+    return RedirectResponse(url=f"/historial?error={error_slug}", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @historial_router.post("/historial/{quote_id}/estado")
@@ -67,44 +87,25 @@ async def update_quote_status_web(
     db: Session = Depends(get_db)
 ):
     """Actualiza el estado de una cotización desde la interfaz web con soporte dual Form/JSON."""
-    new_status = ""
-    content_type = request.headers.get("content-type", "")
-    is_json = "application/json" in content_type
-
-    if is_json:
-        try:
-            body = await request.json()
-            new_status = str(body.get("estado") or body.get("new_status") or "")
-        except Exception:
-            pass
-    else:
-        try:
-            form = await request.form()
-            new_status = str(form.get("new_status") or form.get("estado") or "")
-        except Exception:
-            pass
-
+    new_status, is_json = await _extract_status_from_request(request)
     try:
         updated = QuoteService.update_status(db, quote_id, new_status)
-        if not updated:
-            if is_json:
-                return JSONResponse(status_code=404, content={"success": False, "detail": "Cotización no encontrada"})
-            return RedirectResponse(url="/historial?error=no_encontrada", status_code=status.HTTP_303_SEE_OTHER)
-
-        if is_json:
-            return JSONResponse(content={"success": True, "nuevo_estado": updated.estado, "correlativo": updated.correlativo})
-
-        return RedirectResponse(url="/historial", status_code=status.HTTP_303_SEE_OTHER)
     except ValueError as val_err:
         logger.warning("Intento de cambio a estado no válido (%s) en cotización #%d: %s", new_status, quote_id, val_err)
-        if is_json:
-            return JSONResponse(status_code=400, content={"success": False, "detail": str(val_err)})
-        return RedirectResponse(url="/historial?error=estado_invalido", status_code=status.HTTP_303_SEE_OTHER)
+        return _status_error_response(is_json, 400, str(val_err), "estado_invalido")
     except Exception as exc:
         logger.error("Error al actualizar estado en cotización #%d: %s", quote_id, exc, exc_info=True)
-        if is_json:
-            return JSONResponse(status_code=500, content={"success": False, "detail": "Error interno del servidor al actualizar estado"})
-        return RedirectResponse(url="/historial?error=error_servidor", status_code=status.HTTP_303_SEE_OTHER)
+        return _status_error_response(is_json, 500, "Error interno del servidor al actualizar estado", "error_servidor")
+
+    if not updated:
+        return _status_error_response(is_json, 404, "Cotización no encontrada", "no_encontrada")
+    if is_json:
+        return JSONResponse(content={
+            "success": True,
+            "nuevo_estado": updated.estado,
+            "correlativo": updated.correlativo
+        })
+    return RedirectResponse(url="/historial", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @historial_router.post("/historial/{quote_id}/eliminar")
@@ -115,6 +116,50 @@ def delete_quote_web(
     """Elimina una cotización y sus piezas asociadas."""
     QuoteService.delete_quote(db, quote_id)
     return RedirectResponse(url="/historial", status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _parse_optional_real_float(raw_val: Any) -> Optional[float]:
+    """Convierte un campo opcional de consumo real a float no negativo o None si está vacío."""
+    if raw_val is None or str(raw_val).strip() == "":
+        return None
+    try:
+        return max(0.0, float(str(raw_val).strip().replace(",", ".")))
+    except (ValueError, TypeError) as exc:
+        logger.debug("Valor decimal de cierre real inválido (%r): %s", raw_val, exc)
+        return None
+
+
+def _parse_optional_real_int(raw_val: Any) -> Optional[int]:
+    """Convierte un campo opcional de costo real en CLP a entero no negativo o None."""
+    parsed_float = _parse_optional_real_float(raw_val)
+    return int(round(parsed_float)) if parsed_float is not None else None
+
+
+def _set_item_real_metric(item_data: Dict[str, Any], key: str, raw_val: Any) -> None:
+    """Asigna una métrica real por pieza preservando None para vacíos e ignorando formatos inválidos."""
+    if raw_val is None or str(raw_val).strip() == "":
+        item_data[key] = None
+        return
+    try:
+        item_data[key] = max(0.0, float(str(raw_val).strip().replace(",", ".")))
+    except (ValueError, TypeError) as exc:
+        logger.debug("Métrica real inválida para %s (%r): %s", key, raw_val, exc)
+
+
+def _extract_actuals_payload(
+    form: Any,
+    items: List[Any]
+) -> Tuple[Optional[float], Optional[int], List[Dict[str, Any]]]:
+    """Extrae y sanea desde el formulario las métricas reales globales y por pieza."""
+    horas_cad_reales = _parse_optional_real_float(form.get("horas_diseno_cad_reales"))
+    embalaje_real = _parse_optional_real_int(form.get("costo_envio_embalaje_real_clp"))
+    items_actuals: List[Dict[str, Any]] = []
+    for it in items:
+        item_data: Dict[str, Any] = {"item_id": it.id}
+        _set_item_real_metric(item_data, "gramos_reales_totales", form.get(f"item_{it.id}_gramos_reales"))
+        _set_item_real_metric(item_data, "horas_impresion_reales_totales", form.get(f"item_{it.id}_horas_reales"))
+        items_actuals.append(item_data)
+    return horas_cad_reales, embalaje_real, items_actuals
 
 
 @historial_router.post("/historial/{quote_id}/consumo-real")
@@ -130,49 +175,7 @@ async def save_quote_actuals_web(
         return RedirectResponse(url="/historial?error=no_encontrada", status_code=status.HTTP_303_SEE_OTHER)
 
     form = await request.form()
-
-    # Horas CAD reales
-    horas_cad_raw = form.get("horas_diseno_cad_reales")
-    horas_cad_reales: Optional[float] = None
-    if horas_cad_raw is not None and str(horas_cad_raw).strip() != "":
-        try:
-            horas_cad_reales = max(0.0, float(horas_cad_raw))
-        except ValueError:
-            pass
-
-    # Embalaje / Envíos real
-    embalaje_raw = form.get("costo_envio_embalaje_real_clp")
-    embalaje_real: Optional[int] = None
-    if embalaje_raw is not None and str(embalaje_raw).strip() != "":
-        try:
-            embalaje_real = max(0, int(round(float(embalaje_raw))))
-        except ValueError:
-            pass
-
-    # Consumo por ítem
-    items_actuals = []
-    for it in (quote.items or []):
-        g_raw = form.get(f"item_{it.id}_gramos_reales")
-        h_raw = form.get(f"item_{it.id}_horas_reales")
-
-        item_data: dict = {"item_id": it.id}
-        if g_raw is not None and str(g_raw).strip() != "":
-            try:
-                item_data["gramos_reales_totales"] = max(0.0, float(g_raw))
-            except ValueError:
-                pass
-        else:
-            item_data["gramos_reales_totales"] = None
-
-        if h_raw is not None and str(h_raw).strip() != "":
-            try:
-                item_data["horas_impresion_reales_totales"] = max(0.0, float(h_raw))
-            except ValueError:
-                pass
-        else:
-            item_data["horas_impresion_reales_totales"] = None
-
-        items_actuals.append(item_data)
+    horas_cad_reales, embalaje_real, items_actuals = _extract_actuals_payload(form, list(quote.items or []))
 
     try:
         QuoteAnalyticsService.save_actuals(
@@ -254,6 +257,6 @@ def export_quotes_csv_web(
         content=csv_content,
         media_type="text/csv",
         headers={
-            "Content-Disposition": "attachment; filename=cotizaciones_matriz3dlab.csv"
+            "Content-Disposition": "attachment; filename=cotizaciones_cotiza3d.csv"
         }
     )

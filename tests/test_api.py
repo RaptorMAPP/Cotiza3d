@@ -1,5 +1,5 @@
 """
-Pruebas de integración para los endpoints REST y vistas web de matriz3dlab.
+Pruebas de integración para los endpoints REST y vistas web de Cotiza3D.
 Verifica:
 - Verificación de estado de salud (/health)
 - API de Parámetros y Tarifas Generales (GET y PUT)
@@ -64,7 +64,7 @@ def test_health_endpoint(client: TestClient):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "healthy"
-    assert data["service"] == "matriz3dlab"
+    assert data["service"] in ("Cotiza3D", "cotiza3d")
     assert "database" in data
 
 
@@ -274,7 +274,7 @@ def test_web_views_tabs(client: TestClient):
     # Pestaña 1: Cotizador
     res_cotizador = client.get("/cotizador")
     assert res_cotizador.status_code == 200
-    assert "Cotizador de Fabricación 3D" in res_cotizador.text or "matriz3dlab" in res_cotizador.text
+    assert "Formulación de Cotización Técnica" in res_cotizador.text or "Cotiza3D" in res_cotizador.text
 
     # Pestaña 3: Historial
     res_historial = client.get("/historial")
@@ -293,7 +293,7 @@ def test_web_views_tabs(client: TestClient):
         last_id = quotes[0]["id"]
         res_cotizacion = client.get(f"/cotizacion/{last_id}")
         assert res_cotizacion.status_code == 200
-        assert "Presupuesto Formal" in res_cotizacion.text or "matriz3dlab" in res_cotizacion.text
+        assert "Presupuesto Formal" in res_cotizacion.text or "Cotiza3D" in res_cotizacion.text
 
 
 def test_expenses_and_profitability_api(client: TestClient):

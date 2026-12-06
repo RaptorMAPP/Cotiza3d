@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-4 space-y-6">
+
+  <!-- Encabezado de Bienvenida / Instalación Inicial -->
+  <div class="panel border-t-4 border-t-[var(--accent)] space-y-2">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <span class="pill good font-mono text-[10px] font-bold" data-i18n="setup.badge">{{ tr('setup.badge') }}</span>
+      <span class="pill neutral font-mono text-[10px]">SELF-HOSTED // OPEN-SOURCE</span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)]" data-i18n="setup.title">
+      {{ tr('setup.title') }}
+    </h1>
+    <p class="text-xs sm:text-sm text-[var(--muted)]" data-i18n="setup.subtitle">
+      {{ tr('setup.subtitle') }}
+    </p>
+  </div>
+
+  <!-- Formulario de Configuración Inicial del Espacio de Trabajo -->
+  <form method="POST" action="/setup" enctype="multipart/form-data" class="panel space-y-5 text-xs">
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- Nombre del Taller / Marca -->
+      <div class="sm:col-span-2">
+        <label for="brand_name" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.brand_name">
+          {{ tr('setup.brand_name') }}
+        </label>
+        <input type="text" id="brand_name" name="brand_name" required
+          value="{{ profile.brand_name or 'Cotiza3D' }}" placeholder="Cotiza3D / Mi Taller 3D"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs font-bold focus:border-[var(--accent)]">
+      </div>
+
+      <!-- Administrador -->
+      <div>
+        <label for="admin_name" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.admin_name">
+          {{ tr('setup.admin_name') }}
+        </label>
+        <input type="text" id="admin_name" name="admin_name" required
+          value="{{ profile.admin_name or '' }}" placeholder="Ej: Operador Principal"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <!-- Correo Electrónico -->
+      <div>
+        <label for="admin_email" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.admin_email">
+          {{ tr('setup.admin_email') }}
+        </label>
+        <input type="email" id="admin_email" name="admin_email" required
+          value="{{ profile.admin_email or '' }}" placeholder="taller@ejemplo.com"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <!-- Moneda Predeterminada -->
+      <div>
+        <label for="currency_code" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.currency">
+          {{ tr('setup.currency') }}
+        </label>
+        <select id="currency_code" name="currency_code"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs font-mono focus:border-[var(--accent)]">
+          {% for cur in currencies %}
+          <option value="{{ cur }}" {% if profile.currency_code == cur %}selected{% endif %}>{{ cur }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Idioma Predeterminado -->
+      <div>
+        <label for="default_language" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.language">
+          {{ tr('setup.language') }}
+        </label>
+        <select id="default_language" name="default_language" onchange="if(window.setAppLanguage) window.setAppLanguage(this.value);"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+          <option value="es" {% if profile.default_language == 'es' %}selected{% endif %}>Español (ES)</option>
+          <option value="en" {% if profile.default_language == 'en' %}selected{% endif %}>English (EN)</option>
+        </select>
+      </div>
+
+      <!-- Logotipo Corporativo -->
+      <div>
+        <label for="logo_file" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.logo">
+          {{ tr('setup.logo') }}
+        </label>
+        <input type="file" id="logo_file" name="logo_file" accept=".png,.jpg,.jpeg,.webp"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2.5 py-1.5 text-xs">
+        <p class="mt-1 text-[11px] text-[var(--muted)]">Se guarda en <code>./uploads/logo.png</code> para barra, orden y PDF.</p>
+      </div>
+
+      <!-- Factor de Estimación Volumétrica STL -->
+      <div>
+        <label for="infill_factor" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.infill_factor">
+          {{ tr('setup.infill_factor') }}
+        </label>
+        <input type="number" id="infill_factor" name="infill_factor" step="any" min="0.05" max="1.0"
+          value="{{ profile.infill_factor or 0.35 }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
+        <p class="mt-1 text-[11px] text-[var(--muted)]">0.35 ≈ 15-20% relleno + perímetros estándar FDM.</p>
+      </div>
+
+      <!-- Contraseña Local Opcional -->
+      <div class="sm:col-span-2 p-3.5 rounded bg-[var(--soft)] border border-[var(--border)] space-y-2.5">
+        <div>
+          <label for="password" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.password">
+            {{ tr('setup.password') }}
+          </label>
+          <input type="password" id="password" name="password" autocomplete="new-password"
+            placeholder="••••••••••••"
+            class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-2 text-xs focus:border-[var(--accent)]">
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-[var(--text)]">
+          <input type="checkbox" name="require_login" value="true" {% if profile.require_login %}checked{% endif %}
+            class="rounded border-[var(--border)] text-[var(--accent)]">
+          <span data-i18n="setup.require_login">{{ tr('setup.require_login') }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="flex justify-end pt-3 border-t border-[var(--border)]">
+      <button type="submit" class="primary btn-primary px-6 py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer">
+        <span data-i18n="setup.submit">{{ tr('setup.submit') }}</span>
+      </button>
+    </div>
+
+  </form>
+
+  <!-- Atribución Corporativa -->
+  <div class="text-center text-[11px] text-[var(--muted)] font-mono pt-1">
+    <span class="font-semibold text-[var(--text)]">Cotiza3D</span> • Self-Hosted Open-Source • Powered by <b class="text-[var(--text)]">Matriz DII</b>
+  </div>
+
+</div>
+{% endblock %}

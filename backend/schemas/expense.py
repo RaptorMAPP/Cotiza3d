@@ -1,5 +1,5 @@
 """
-Esquemas Pydantic para Gastos Reales y Rentabilidad Post-Entrega en matriz3dlab.
+Esquemas Pydantic para Gastos Reales y Rentabilidad Post-Entrega en Cotiza3D.
 """
 
 from typing import Optional, List

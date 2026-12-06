@@ -1,18 +1,49 @@
 """
-Capa de Persistencia y Conexión de Base de Datos para matriz3dlab.
+Capa de Persistencia y Conexión de Base de Datos para Cotiza3D.
 Configura el motor SQLAlchemy con soporte robusto para PostgreSQL y SQLite,
 manejo exhaustivo de errores de conexión con diagnósticos detallados,
 registro en archivos de log y consola, y ciclo transaccional.
 """
 
-from typing import Generator
+import importlib
 import time
+from typing import Dict, Generator, List, Optional, Tuple
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Connection
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from backend.config import settings
 from backend.logger import logger
+
+ColumnMigrationSpec = Tuple[str, str, Optional[str]]
+
+SCHEMA_MIGRATION_COLUMNS: Dict[str, List[ColumnMigrationSpec]] = {
+    "general_rates": [
+        ("banco", "VARCHAR(100)", "'Banco de Chile'"),
+        ("tipo_cuenta", "VARCHAR(100)", "'Cuenta Corriente'"),
+        ("numero_cuenta", "VARCHAR(100)", "'123-45678-00'"),
+        ("titular_cuenta", "VARCHAR(150)", "'Mi Taller 3D SpA'"),
+        ("rut_titular", "VARCHAR(30)", "'76.987.654-3'"),
+        ("correo_pagos", "VARCHAR(150)", "'pagos@mitaller3d.com'"),
+    ],
+    "cotizaciones": [
+        ("subtotal_hardware_neto", "FLOAT", "0.0"),
+        ("horas_diseno_cad_reales", "FLOAT", None),
+        ("costo_envio_embalaje_real_clp", "INTEGER", None),
+    ],
+    "cotizacion_items": [
+        ("gramos_reales_totales", "FLOAT", None),
+        ("horas_impresion_reales_totales", "FLOAT", None),
+    ],
+    "user_profiles": [
+        ("require_login", "BOOLEAN", "FALSE"),
+        ("logo_path", "VARCHAR(255)", None),
+        ("currency_code", "VARCHAR(10)", "'CLP'"),
+        ("default_language", "VARCHAR(5)", "'es'"),
+        ("infill_factor", "FLOAT", "0.35"),
+    ],
+}
 
 db_url = settings.get_database_url()
 
@@ -55,117 +86,103 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def _probe_connection() -> Optional[Exception]:
+    """Ejecuta una consulta ligera SELECT 1 y retorna None si es exitosa o la excepción capturada."""
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return None
+    except (OperationalError, SQLAlchemyError, Exception) as exc:
+        return exc
+
+
 def test_db_connection(max_retries: int = 15, retry_delay: float = 2.0) -> bool:
     """
     Comprueba activamente la conectividad con el servidor de base de datos.
     Reintenta hasta 'max_retries' veces y registra diagnósticos completos en log y stdout.
     """
-    attempt = 1
-    logger.info("Comprobando conectividad con base de datos: %s", db_url.split("@")[-1] if "@" in db_url else db_url)
-    while attempt <= max_retries:
-        try:
-            with engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
+    sanitized_target = db_url.split("@")[-1] if "@" in db_url else db_url
+    logger.info("Comprobando conectividad con base de datos: %s", sanitized_target)
+    for attempt in range(1, max_retries + 1):
+        exc = _probe_connection()
+        if exc is None:
             logger.info("Conexión con base de datos verificada con éxito (Intento %d/%d).", attempt, max_retries)
             return True
-        except (OperationalError, SQLAlchemyError, Exception) as exc:
-            logger.warning(
-                "Fallo al conectar con la base de datos [Intento %d/%d]: %s",
-                attempt,
+        logger.warning("Fallo al conectar con la base de datos [Intento %d/%d]: %s", attempt, max_retries, exc)
+        if attempt == max_retries:
+            logger.critical(
+                "No se pudo establecer conexión con la base de datos tras %d intentos consecutivos.\n"
+                "Detalle de la conexión: %s\nError: %s",
                 max_retries,
-                exc
+                db_url,
+                exc,
+                exc_info=True
             )
-            if attempt == max_retries:
-                logger.critical(
-                    "No se pudo establecer conexión con la base de datos tras %d intentos consecutivos.\n"
-                    "Detalle de la conexión: %s\n"
-                    "Error: %s",
-                    max_retries,
-                    db_url,
-                    exc,
-                    exc_info=True
-                )
-                return False
-            time.sleep(retry_delay)
-            attempt += 1
+            return False
+        time.sleep(retry_delay)
     return False
+
+
+def _format_add_column_clause(spec: ColumnMigrationSpec, if_not_exists: bool = False) -> str:
+    """Construye la cláusula SQL ALTER TABLE ADD COLUMN de manera uniforme."""
+    col_name, col_type, default_val = spec
+    prefix = "ADD COLUMN IF NOT EXISTS" if if_not_exists else "ADD COLUMN"
+    default_sql = f" DEFAULT {default_val}" if default_val is not None else ""
+    return f"{prefix} {col_name} {col_type}{default_sql}"
+
+
+def _add_postgres_column(conn: Connection, table_name: str, spec: ColumnMigrationSpec) -> None:
+    """Agrega de forma idempotente una columna en PostgreSQL registrando cualquier aviso menor."""
+    clause = _format_add_column_clause(spec, if_not_exists=True)
+    try:
+        conn.execute(text(f"ALTER TABLE {table_name} {clause};"))
+    except Exception as col_exc:
+        logger.debug("Verificación de columna %s.%s: %s", table_name, spec[0], col_exc)
+
+
+def _sync_postgres_schema(conn: Connection, migrations: Dict[str, List[ColumnMigrationSpec]]) -> None:
+    """Sincroniza todas las columnas incrementales definidas para motores PostgreSQL."""
+    for table_name, columns in migrations.items():
+        for spec in columns:
+            _add_postgres_column(conn, table_name, spec)
+    conn.commit()
+
+
+def _sync_sqlite_table(conn: Connection, table_name: str, columns: List[ColumnMigrationSpec]) -> None:
+    """Inspecciona PRAGMA table_info en SQLite y añade únicamente las columnas faltantes."""
+    cursor = conn.execute(text(f"PRAGMA table_info({table_name});"))
+    existing_cols = {row[1] for row in cursor.fetchall()}
+    if not existing_cols:
+        return
+    for spec in columns:
+        if spec[0] not in existing_cols:
+            clause = _format_add_column_clause(spec, if_not_exists=False)
+            conn.execute(text(f"ALTER TABLE {table_name} {clause};"))
+
+
+def _sync_sqlite_schema(conn: Connection, migrations: Dict[str, List[ColumnMigrationSpec]]) -> None:
+    """Sincroniza de manera no destructiva las columnas incrementales en motores SQLite."""
+    try:
+        for table_name, columns in migrations.items():
+            _sync_sqlite_table(conn, table_name, columns)
+        conn.commit()
+    except Exception as col_exc:
+        logger.debug("Verificación sqlite: %s", col_exc)
 
 
 def init_db() -> None:
     """
-    Inicializa el esquema de tablas en la base de datos (auto-migración).
+    Inicializa el esquema de tablas en la base de datos (auto-migración no destructiva).
     Crea todas las tablas declaradas en Base.metadata si no existen y sincroniza columnas agregadas.
     """
     try:
-        from backend.models import parameters, quote  # noqa: F401
+        importlib.import_module("backend.models")
         Base.metadata.create_all(bind=engine)
-
-        # Migraciones idempotentes para columnas estructuradas de bancos y nuevos módulos
         with engine.connect() as conn:
-            new_columns = [
-                ("banco", "VARCHAR(100)", "'Banco de Chile'"),
-                ("tipo_cuenta", "VARCHAR(100)", "'Cuenta Corriente'"),
-                ("numero_cuenta", "VARCHAR(100)", "'123-45678-00'"),
-                ("titular_cuenta", "VARCHAR(150)", "'matriz3dlab SpA'"),
-                ("rut_titular", "VARCHAR(30)", "'76.987.654-3'"),
-                ("correo_pagos", "VARCHAR(150)", "'pagos@matriz3dlab.cl'")
-            ]
-
             if db_url.startswith("postgresql"):
-                for col_name, col_type, default_val in new_columns:
-                    try:
-                        conn.execute(text(
-                            f"ALTER TABLE general_rates ADD COLUMN IF NOT EXISTS {col_name} {col_type} DEFAULT {default_val};"
-                        ))
-                    except Exception as col_exc:
-                        logger.debug("Verificación de columna general_rates.%s: %s", col_name, col_exc)
-                try:
-                    conn.execute(text(
-                        "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS subtotal_hardware_neto FLOAT DEFAULT 0.0;"
-                    ))
-                    conn.execute(text(
-                        "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS horas_diseno_cad_reales FLOAT;"
-                    ))
-                    conn.execute(text(
-                        "ALTER TABLE cotizaciones ADD COLUMN IF NOT EXISTS costo_envio_embalaje_real_clp INTEGER;"
-                    ))
-                    conn.execute(text(
-                        "ALTER TABLE cotizacion_items ADD COLUMN IF NOT EXISTS gramos_reales_totales FLOAT;"
-                    ))
-                    conn.execute(text(
-                        "ALTER TABLE cotizacion_items ADD COLUMN IF NOT EXISTS horas_impresion_reales_totales FLOAT;"
-                    ))
-                except Exception as col_exc:
-                    logger.debug("Verificación de columnas de cierre real: %s", col_exc)
-                conn.commit()
+                _sync_postgres_schema(conn, SCHEMA_MIGRATION_COLUMNS)
             elif db_url.startswith("sqlite"):
-                try:
-                    cursor = conn.execute(text("PRAGMA table_info(general_rates);"))
-                    existing_cols = {row[1] for row in cursor.fetchall()}
-                    for col_name, col_type, default_val in new_columns:
-                        if col_name not in existing_cols:
-                            conn.execute(text(f"ALTER TABLE general_rates ADD COLUMN {col_name} {col_type} DEFAULT {default_val};"))
-                    
-                    cursor_cot = conn.execute(text("PRAGMA table_info(cotizaciones);"))
-                    existing_cot_cols = {row[1] for row in cursor_cot.fetchall()}
-                    if "subtotal_hardware_neto" not in existing_cot_cols and len(existing_cot_cols) > 0:
-                        conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN subtotal_hardware_neto FLOAT DEFAULT 0.0;"))
-                    if "horas_diseno_cad_reales" not in existing_cot_cols and len(existing_cot_cols) > 0:
-                        conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN horas_diseno_cad_reales FLOAT;"))
-                    if "costo_envio_embalaje_real_clp" not in existing_cot_cols and len(existing_cot_cols) > 0:
-                        conn.execute(text("ALTER TABLE cotizaciones ADD COLUMN costo_envio_embalaje_real_clp INTEGER;"))
-
-                    cursor_items = conn.execute(text("PRAGMA table_info(cotizacion_items);"))
-                    existing_items_cols = {row[1] for row in cursor_items.fetchall()}
-                    if "gramos_reales_totales" not in existing_items_cols and len(existing_items_cols) > 0:
-                        conn.execute(text("ALTER TABLE cotizacion_items ADD COLUMN gramos_reales_totales FLOAT;"))
-                    if "horas_impresion_reales_totales" not in existing_items_cols and len(existing_items_cols) > 0:
-                        conn.execute(text("ALTER TABLE cotizacion_items ADD COLUMN horas_impresion_reales_totales FLOAT;"))
-
-                    conn.commit()
-                except Exception as col_exc:
-                    logger.debug("Verificación sqlite: %s", col_exc)
-
+                _sync_sqlite_schema(conn, SCHEMA_MIGRATION_COLUMNS)
         logger.info("Auto-migración completada: esquema de tablas sincronizado en la base de datos.")
     except Exception as exc:
         logger.critical(

@@ -1,6 +1,6 @@
 """
 Esquemas Pydantic para el Motor de Cotización Multi-Pieza (Parent-Child) y Registro Histórico.
-Modela entradas técnicas de ítems, cálculo analítico en CLP y contratos REST para matriz3dlab.
+Modela entradas técnicas de ítems, cálculo analítico en CLP y contratos REST para Cotiza3D.
 """
 
 from datetime import datetime

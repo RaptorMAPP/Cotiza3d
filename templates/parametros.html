@@ -15,22 +15,113 @@
   {% endif %}
 
   <!-- Encabezado de la Pestaña 4 -->
+  {% set ws_profile = request.state.profile if (request.state is defined and request.state.profile is defined) else none %}
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[var(--border)]">
     <div>
       <div class="flex items-center gap-2">
-        <span class="pill good font-mono text-[10px] font-bold">
-          PESTAÑA 04 // ADMINISTRACIÓN
+        <span class="pill good font-mono text-[10px] font-bold" data-i18n="params.badge">
+          {{ tr('params.badge') }}
         </span>
-        <span class="text-xs text-[var(--muted)] font-medium">Configuración Operacional y Catálogos de Taller</span>
+        <span class="text-xs text-[var(--muted)] font-medium" data-i18n="params.eyebrow">{{ tr('params.eyebrow') }}</span>
       </div>
-      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1">
+      <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text)] mt-1" data-i18n="params.title">
         Parámetros del Sistema
       </h1>
-      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]">
-        Gestione las constantes de taller: tarifas horarias, márgenes, materiales, post-procesos, urgencias y datos bancarios.
+      <p class="mt-0.5 text-xs sm:text-sm text-[var(--muted)]" data-i18n="params.subtitle">
+        {{ tr('params.subtitle') }}
       </p>
     </div>
   </div>
+
+  <!-- Sección 0: Perfil del Taller, Marca, Logotipo, Moneda e Idioma -->
+  <form id="perfil" method="POST" action="/parametros/perfil" enctype="multipart/form-data" class="panel space-y-4">
+    <div class="panel-header">
+      <div class="flex items-center gap-2">
+        <span class="pill good font-mono text-[10px] font-bold">0</span>
+        <h2 class="panel-title text-sm uppercase tracking-wider" data-i18n="params.profile_section">{{ tr('params.profile_section') }}</h2>
+      </div>
+      <span class="panel-eyebrow">IDENTIDAD & LOCALIZACIÓN</span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+      <div>
+        <label for="prof_brand_name" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.brand_name">{{ tr('setup.brand_name') }}</label>
+        <input type="text" id="prof_brand_name" name="brand_name" required
+          value="{{ ws_profile.brand_name if ws_profile else rates.nombre_taller }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs font-bold focus:border-[var(--accent)]">
+      </div>
+
+      <div>
+        <label for="prof_admin_name" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.admin_name">{{ tr('setup.admin_name') }}</label>
+        <input type="text" id="prof_admin_name" name="admin_name" required
+          value="{{ ws_profile.admin_name if ws_profile else 'Administrador' }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <div>
+        <label for="prof_admin_email" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.admin_email">{{ tr('setup.admin_email') }}</label>
+        <input type="email" id="prof_admin_email" name="admin_email" required
+          value="{{ ws_profile.admin_email if ws_profile else (rates.correo_contacto or '') }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs focus:border-[var(--accent)]">
+      </div>
+
+      <div>
+        <label for="prof_infill_factor" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.infill_factor">{{ tr('setup.infill_factor') }}</label>
+        <input type="number" id="prof_infill_factor" name="infill_factor" step="any" min="0.05" max="1.0"
+          value="{{ ws_profile.infill_factor if ws_profile else 0.35 }}"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
+      </div>
+
+      <div>
+        <label for="prof_currency" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.currency">{{ tr('setup.currency') }}</label>
+        {% set cur_code = ws_profile.currency_code if ws_profile else 'CLP' %}
+        <select id="prof_currency" name="currency_code"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs font-mono focus:border-[var(--accent)]">
+          {% for c_opt in ['CLP', 'USD', 'MXN', 'EUR'] %}
+          <option value="{{ c_opt }}" {% if cur_code == c_opt %}selected{% endif %}>{{ c_opt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div>
+        <label for="prof_lang" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.language">{{ tr('setup.language') }}</label>
+        {% set def_lang = ws_profile.default_language if ws_profile else 'es' %}
+        <select id="prof_lang" name="default_language"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs focus:border-[var(--accent)]">
+          <option value="es" {% if def_lang == 'es' %}selected{% endif %}>Español (ES)</option>
+          <option value="en" {% if def_lang == 'en' %}selected{% endif %}>English (EN)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="prof_logo" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.logo">{{ tr('setup.logo') }}</label>
+        <input type="file" id="prof_logo" name="logo_file" accept=".png,.jpg,.jpeg,.webp"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs">
+        {% if ws_profile and ws_profile.logo_path %}
+        <label class="inline-flex items-center gap-1.5 mt-1 text-[11px] text-[var(--bad)] cursor-pointer">
+          <input type="checkbox" name="remove_logo" value="true">
+          <span>Restaurar isotipo por defecto</span>
+        </label>
+        {% endif %}
+      </div>
+
+      <div>
+        <label for="prof_password" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1" data-i18n="setup.password">{{ tr('setup.password') }}</label>
+        <input type="password" id="prof_password" name="password" autocomplete="new-password" placeholder="Nueva contraseña (opcional)"
+          class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs focus:border-[var(--accent)]">
+        <label class="inline-flex items-center gap-1.5 mt-1 text-[11px] text-[var(--text)] cursor-pointer">
+          <input type="checkbox" name="require_login" value="true" {% if ws_profile and ws_profile.require_login %}checked{% endif %}>
+          <span data-i18n="setup.require_login">{{ tr('setup.require_login') }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="flex justify-end pt-2 border-t border-[var(--border)]">
+      <button type="submit" class="primary btn-primary text-xs font-bold py-2 px-5 cursor-pointer">
+        <span data-i18n="params.save_profile">{{ tr('params.save_profile') }}</span>
+      </button>
+    </div>
+  </form>
 
   <!-- Formulario Principal de Tarifas Generales -->
   <form method="POST" action="/parametros/guardar" class="space-y-6">
@@ -51,28 +142,28 @@
           <label for="tarifa_hora_maquina" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Tarifa Hora Máquina</label>
           <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">$</span>
-            <input type="number" id="tarifa_hora_maquina" name="tarifa_hora_maquina" step="100" min="0" value="{{ rates.tarifa_hora_maquina|int }}"
+            <input type="number" id="tarifa_hora_maquina" name="tarifa_hora_maquina" step="any" min="0" value="{{ rates.tarifa_hora_maquina }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] pl-7 pr-12 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
-            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">CLP/h</span>
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">/h</span>
           </div>
-          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $1.000 CLP/h</p>
+          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $1.000 /h</p>
         </div>
 
         <div>
           <label for="tarifa_hora_cad" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Tarifa Hora Diseño CAD</label>
           <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">$</span>
-            <input type="number" id="tarifa_hora_cad" name="tarifa_hora_cad" step="500" min="0" value="{{ rates.tarifa_hora_cad|int }}"
+            <input type="number" id="tarifa_hora_cad" name="tarifa_hora_cad" step="any" min="0" value="{{ rates.tarifa_hora_cad }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] pl-7 pr-12 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
-            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">CLP/h</span>
+            <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">/h</span>
           </div>
-          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $6.000 CLP/h</p>
+          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $6.000 /h</p>
         </div>
 
         <div>
           <label for="margen_produccion" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Margen sobre Costo Prod.</label>
           <div class="relative">
-            <input type="number" id="margen_produccion" name="margen_produccion" step="1" min="0" max="200" value="{{ rates.margen_produccion|int }}"
+            <input type="number" id="margen_produccion" name="margen_produccion" step="any" min="0" max="200" value="{{ rates.margen_produccion }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 pr-7 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">%</span>
           </div>
@@ -82,7 +173,7 @@
         <div>
           <label for="merma_material" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Merma de Material</label>
           <div class="relative">
-            <input type="number" id="merma_material" name="merma_material" step="1" min="0" max="50" value="{{ rates.merma_material|int }}"
+            <input type="number" id="merma_material" name="merma_material" step="any" min="0" max="50" value="{{ rates.merma_material }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 pr-7 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">%</span>
           </div>
@@ -93,16 +184,16 @@
           <label for="costo_fijo_pedido" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Costo Fijo por Pedido</label>
           <div class="relative">
             <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[var(--muted)]">$</span>
-            <input type="number" id="costo_fijo_pedido" name="costo_fijo_pedido" step="100" min="0" value="{{ rates.costo_fijo_pedido|int }}"
+            <input type="number" id="costo_fijo_pedido" name="costo_fijo_pedido" step="any" min="0" value="{{ rates.costo_fijo_pedido }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] pl-7 pr-3 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
           </div>
-          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $0 CLP</p>
+          <p class="mt-1 text-[11px] text-[var(--muted)]">Por defecto: $0</p>
         </div>
 
         <div>
           <label for="margen_minimo_aceptable" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Margen Mínimo Aceptable</label>
           <div class="relative">
-            <input type="number" id="margen_minimo_aceptable" name="margen_minimo_aceptable" step="1" min="0" max="100" value="{{ rates.margen_minimo_aceptable|int }}"
+            <input type="number" id="margen_minimo_aceptable" name="margen_minimo_aceptable" step="any" min="0" max="100" value="{{ rates.margen_minimo_aceptable }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 pr-7 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">%</span>
           </div>
@@ -112,7 +203,7 @@
         <div>
           <label for="tasa_iva" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Tasa de IVA</label>
           <div class="relative">
-            <input type="number" id="tasa_iva" name="tasa_iva" step="0.5" min="0" max="50" value="{{ rates.tasa_iva }}"
+            <input type="number" id="tasa_iva" name="tasa_iva" step="any" min="0" max="50" value="{{ rates.tasa_iva }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 pr-7 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">%</span>
           </div>
@@ -122,7 +213,7 @@
         <div>
           <label for="dias_validez_cotizacion" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Validez Cotización</label>
           <div class="relative">
-            <input type="number" id="dias_validez_cotizacion" name="dias_validez_cotizacion" min="1" max="60" value="{{ rates.dias_validez_cotizacion }}"
+            <input type="number" id="dias_validez_cotizacion" name="dias_validez_cotizacion" step="1" min="1" max="60" value="{{ rates.dias_validez_cotizacion }}"
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 pr-10 py-1.5 text-xs focus:border-[var(--accent)] tabular-nums">
             <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[var(--muted)]">días</span>
           </div>
@@ -131,7 +222,7 @@
 
         <div>
           <label for="folio_actual" class="block font-bold uppercase tracking-wider text-[var(--muted)] mb-1">Folio Secuencial Actual</label>
-          <input type="number" id="folio_actual" name="folio_actual" min="1" value="{{ rates.folio_actual }}"
+          <input type="number" id="folio_actual" name="folio_actual" step="1" min="1" value="{{ rates.folio_actual }}"
             class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-3 py-1.5 text-xs focus:border-[var(--accent)] font-mono font-bold tabular-nums">
           <p class="mt-1 text-[11px] text-[var(--muted)]">Continuidad del libro histórico</p>
         </div>
@@ -270,11 +361,11 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="cost_per_kg" value="{{ m.cost_per_kg|int }}" min="0" step="500" required
+            <input type="number" name="cost_per_kg" value="{{ m.cost_per_kg }}" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="difficulty_factor" value="{{ m.difficulty_factor }}" min="0.5" max="5.0" step="0.05" required
+            <input type="number" name="difficulty_factor" value="{{ m.difficulty_factor }}" min="0.1" max="5.0" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2 flex items-center justify-center gap-1">
@@ -295,11 +386,11 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="cost_per_kg" placeholder="$/kg CLP" min="0" step="500" required
+            <input type="number" name="cost_per_kg" placeholder="$/kg" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="difficulty_factor" value="1.0" min="0.5" max="5.0" step="0.05" required
+            <input type="number" name="difficulty_factor" value="1.0" min="0.1" max="5.0" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
@@ -405,7 +496,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="cost_per_piece" value="{{ p.cost_per_piece|int }}" min="0" step="500" required
+            <input type="number" name="cost_per_piece" value="{{ p.cost_per_piece }}" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2 flex items-center justify-center gap-1">
@@ -426,7 +517,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="cost_per_piece" placeholder="$/pieza" min="0" step="500" required
+            <input type="number" name="cost_per_piece" placeholder="$/pieza" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
@@ -466,7 +557,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="surcharge_percent" value="{{ u.surcharge_percent|int }}" min="0" max="200" required
+            <input type="number" name="surcharge_percent" value="{{ u.surcharge_percent }}" min="0" max="200" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-4">
@@ -491,7 +582,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="surcharge_percent" placeholder="% Recargo" min="0" max="200" required
+            <input type="number" name="surcharge_percent" placeholder="% Recargo" min="0" max="200" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-4">
@@ -534,7 +625,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="packaging_cost" value="{{ d.packaging_cost|int }}" min="0" step="500" required
+            <input type="number" name="packaging_cost" value="{{ d.packaging_cost }}" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2 flex items-center justify-center gap-1">
@@ -555,7 +646,7 @@
               class="w-full rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs focus:border-[var(--accent)]">
           </div>
           <div class="col-span-3">
-            <input type="number" name="packaging_cost" placeholder="Embalaje $" min="0" step="500" required
+            <input type="number" name="packaging_cost" placeholder="Embalaje $" min="0" step="any" required
               class="w-full text-right rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-2 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
@@ -599,7 +690,7 @@
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs font-mono tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="discount_percent" value="{{ dc.discount_percent|int }}" min="0" max="100" step="1" required
+            <input type="number" name="discount_percent" value="{{ dc.discount_percent }}" min="0" max="100" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--good)] px-1 py-1 text-xs font-mono font-bold tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2 flex items-center justify-center gap-1">
@@ -624,7 +715,7 @@
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] px-1 py-1 text-xs tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">
-            <input type="number" name="discount_percent" placeholder="% Desc" min="0" max="100" step="1" required
+            <input type="number" name="discount_percent" placeholder="% Desc" min="0" max="100" step="any" required
               class="w-full text-center rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--good)] px-1 py-1 text-xs font-bold tabular-nums focus:border-[var(--accent)]">
           </div>
           <div class="col-span-2">

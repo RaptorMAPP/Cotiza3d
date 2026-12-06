@@ -1,5 +1,5 @@
 """
-Esquemas Pydantic para la gestión de Tarifas Generales y Catálogos en matriz3dlab.
+Esquemas Pydantic para la gestión de Tarifas Generales y Catálogos en Cotiza3D.
 """
 
 from datetime import datetime
@@ -20,19 +20,19 @@ class GeneralRatesBase(BaseModel):
     dias_validez_cotizacion: int = Field(default=7, ge=1, le=90, description="Días de validez de la oferta")
     folio_actual: int = Field(default=1001, ge=1, description="Folio correlativo actual")
 
-    nombre_taller: str = Field(default="matriz3dlab", max_length=150)
+    nombre_taller: str = Field(default="Cotiza3D", max_length=150)
     ubicacion_taller: str = Field(default="Buin, Región Metropolitana, Chile", max_length=200)
     rut_empresa: Optional[str] = Field(default="76.987.654-3", max_length=30)
-    correo_contacto: Optional[str] = Field(default="contacto@matriz3dlab.cl", max_length=150)
+    correo_contacto: Optional[str] = Field(default="contacto@mitaller3d.com", max_length=150)
     telefono_whatsapp: Optional[str] = Field(default="+56 9 9876 5432", max_length=50)
 
     # Datos Bancarios de Transferencia
     banco: str = Field(default="Banco de Chile", max_length=100)
     tipo_cuenta: str = Field(default="Cuenta Corriente", max_length=100)
     numero_cuenta: str = Field(default="123-45678-00", max_length=100)
-    titular_cuenta: str = Field(default="matriz3dlab SpA", max_length=150)
+    titular_cuenta: str = Field(default="Mi Taller 3D SpA", max_length=150)
     rut_titular: str = Field(default="76.987.654-3", max_length=30)
-    correo_pagos: str = Field(default="pagos@matriz3dlab.cl", max_length=150)
+    correo_pagos: str = Field(default="pagos@mitaller3d.com", max_length=150)
     datos_transferencia: Optional[str] = Field(default=None)
 
 
